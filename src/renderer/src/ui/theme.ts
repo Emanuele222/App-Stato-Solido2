@@ -79,7 +79,17 @@ export const QUANTITIES = {
   /** temperatura e pulsazione di Debye Θ_D, ω_D */
   Theta: { color: '#a07ef5', name: 'temperatura e frequenza di Debye' },
   /** calore specifico molare C_V e densità degli stati fononica g(ω) */
-  CV: { color: '#45b7f7', name: 'calore specifico C_V e densità degli stati' }
+  CV: { color: '#45b7f7', name: 'calore specifico C_V e densità degli stati' },
+  /** tempo di rilassamento τ e cammino libero medio ℓ = vτ (capitolo «Modelli di trasporto») */
+  tau: { color: '#c8b273', name: 'tempo di rilassamento τ e cammino libero ℓ' },
+  /** campo elettrico applicato 𝓔 (non E, riservata all'energia) */
+  Efield: { color: '#6ee7f2', name: 'campo elettrico 𝓔' },
+  /** campo magnetico B (effetto Hall) */
+  B: { color: '#9d8cff', name: 'campo magnetico B' },
+  /** densità elettronica n (e raggio r_s) */
+  n: { color: '#f28482', name: 'densità elettronica n' },
+  /** conducibilità σ, resistività ρ = 1/σ e densità di corrente j */
+  sigma: { color: '#ffd08a', name: 'conducibilità σ e densità di corrente j' }
 } as const
 
 export type QuantityId = keyof typeof QUANTITIES
@@ -122,7 +132,11 @@ export const DERIVED_TONES = {
   /** stato di core ψ_c, banda E_c, area β_c ψ_c e lobi dell'ortogonalità */
   coreState: { from: 't', color: '#6fb6ff', name: 'stato di core ψ_c ed E_c (tinta di t)' },
   /** potenziale schermato V + V′ e convergenza della pseudo-Hamiltoniana */
-  screenedPotential: { from: 'VG', color: '#f5b378', name: 'pseudopotenziale V + V′ (tinta chiara di V_G)' }
+  screenedPotential: { from: 'VG', color: '#f5b378', name: 'pseudopotenziale V + V′ (tinta chiara di V_G)' },
+  /** flusso di calore j_q, conducibilità termica κ e numero di Lorenz: tinta chiara di T */
+  heatCurrent: { from: 'T', color: '#ffb59e', name: 'corrente termica e κ (tinta chiara di T)' },
+  /** stati svuotati in coda alla sfera di Fermi traslata: tinta scura di E_F */
+  emptiedStates: { from: 'EF', color: '#8a5634', name: 'stati svuotati dalla traslazione (tinta scura di E_F)' }
 } as const
 
 export type DerivedToneId = keyof typeof DERIVED_TONES

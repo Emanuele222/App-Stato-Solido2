@@ -8,6 +8,7 @@
  * 3. Reticolo reciproco e diffrazione (in arrivo)
  * 4. Fononi (attivo)
  * 5. Semiconduttori (in arrivo)
+ * 6. Modelli di trasporto (attivo)
  */
 import type { JSX } from 'react'
 import { SECTIONS } from '../sections/registry'
@@ -17,7 +18,9 @@ import {
   getPhononPreviewCurves,
   getPhononRestingCurves,
   getPreviewCurves,
-  getRestingCurves
+  getRestingCurves,
+  getTransportPreviewCurves,
+  getTransportRestingCurves
 } from './curves'
 import { homeStrings } from './strings'
 import { UpcomingChapterCard } from './UpcomingChapterCard'
@@ -34,6 +37,11 @@ export function HomeScreen({ onSelectSection }: HomeScreenProps): JSX.Element {
     available: s.component !== null
   }))
   const phononSections = SECTIONS.filter((s) => s.chapterId === 'phonons').map((s) => ({
+    id: s.id,
+    title: s.title,
+    available: s.component !== null
+  }))
+  const transportSections = SECTIONS.filter((s) => s.chapterId === 'transport').map((s) => ({
     id: s.id,
     title: s.title,
     available: s.component !== null
@@ -98,6 +106,19 @@ export function HomeScreen({ onSelectSection }: HomeScreenProps): JSX.Element {
               id="semiconductors"
               title={shellStrings.upcoming[2]}
               sketchKind="semiconductors"
+            />
+          </div>
+
+          {/* 6. Modelli di trasporto (attivo) */}
+          <div role="listitem" className="home-grid-item">
+            <ActiveChapterCard
+              title={shellStrings.chapters.transport}
+              sectionsCount={homeStrings.sectionsCountFor(transportSections.length)}
+              sections={transportSections}
+              onSelect={onSelectSection}
+              getResting={getTransportRestingCurves}
+              getPreview={getTransportPreviewCurves}
+              accentQuantity="sigma"
             />
           </div>
         </div>

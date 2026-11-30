@@ -1,0 +1,4 @@
+/* Sezione «Trasporto di Sommerfeld»: la sfera ha più spazio del confronto. */
+.scene:has(.tr-sommerfeld-sphere) {
+  grid-template-rows: minmax(0, 54fr) minmax(0, 46fr);
+}

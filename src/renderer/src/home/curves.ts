@@ -15,6 +15,11 @@
  */
 import {
   computePhonon3DDispersion,
+  dosRatio,
+  drudeDriftTransient,
+  exactChemicalPotential,
+  fermiDirac,
+  hallCoefficient,
   defaultParamsForCrystal,
   diatomicDispersionCurve,
   emptyLatticeBands,
@@ -532,4 +537,127 @@ export function getPhononPreviewCurves(): readonly MethodPreviewData[] {
     cachedPhononPreview = computePhononPreviewCurves()
   }
   return cachedPhononPreview
+}
+
+// ─── Capitolo «Modelli di trasporto» (Drude e Sommerfeld) ───────────────────
+
+function sampleCurve(n: number, fn: (u: number) => number): Float64Array {
+  const out = new Float64Array(n)
+  for (let i = 0; i < n; i++) out[i] = fn(i / (n - 1))
+  return out
+}
+
+/** Miniatura a riposo: Fermi–Dirac a T = 0 (gradino) e a k_BT = 0,08 E_F, in E/E_F ∈ [0, 2]. */
+export function computeTransportRestingCurves(): MethodPreviewData {
+  const N = 161
+  return {
+    id: 'transport-resting',
+    title: 'Modelli di trasporto',
+    subtitle: 'Distribuzione di Fermi–Dirac',
+    bands: [sampleCurve(N, (u) => fermiDirac(2 * u, 1, 0)), sampleCurve(N, (u) => fermiDirac(2 * u, exactChemicalPotential(0.08), 0.08))],
+    kNormalized: makeLinearAxis(N),
+    eMin: -0.12,
+    eMax: 1.18,
+    kLabels: [
+      { frac: 0, label: '0' },
+      { frac: 0.5, label: 'E_F' },
+      { frac: 1, label: '2E_F' }
+    ],
+    bandColors: [QUANTITIES.Ek.color, QUANTITIES.EF.color],
+    defaultColor: QUANTITIES.EF.color
+  }
+}
+
+let cachedTransportResting: MethodPreviewData | null = null
+
+export function getTransportRestingCurves(): MethodPreviewData {
+  if (!cachedTransportResting) cachedTransportResting = computeTransportRestingCurves()
+  return cachedTransportResting
+}
+
+/** Le quattro anteprime del capitolo, una per sezione. */
+export function computeTransportPreviewCurves(): readonly MethodPreviewData[] {
+  const N = 161
+  const axis = makeLinearAxis(N)
+  // 1. Drude: transitorio della deriva 1 − e^{−t/τ} su 0…5τ
+  const s1: MethodPreviewData = {
+    id: 'transport-drude',
+    title: 'Drude',
+    subtitle: 'Deriva ⟨v⟩/v_d = 1 − e^{−t/τ} dopo l’accensione del campo',
+    bands: [sampleCurve(N, (u) => drudeDriftTransient(5 * u, 1)), sampleCurve(N, () => 1)],
+    kNormalized: axis,
+    eMin: -0.12,
+    eMax: 1.2,
+    kLabels: [
+      { frac: 0, label: '0' },
+      { frac: 0.2, label: 'τ' },
+      { frac: 1, label: '5τ' }
+    ],
+    bandColors: [QUANTITIES.v.color, QUANTITIES.Ek.color],
+    defaultColor: QUANTITIES.v.color
+  }
+  // 2. Hall: V_H ∝ R_H B per Cu (R_H < 0) e Be (R_H > 0, anomalia)
+  const cu = hallCoefficient(8.47e28)
+  const s2: MethodPreviewData = {
+    id: 'transport-hall',
+    title: 'Effetto Hall',
+    subtitle: 'V_H ∝ R_H B: negativo nel Cu, positivo nel Be',
+    bands: [sampleCurve(N, (u) => (cu / 1e-11) * (2 * u - 1)), sampleCurve(N, (u) => 24.4 * 0.3 * (2 * u - 1))],
+    kNormalized: axis,
+    eMin: -9,
+    eMax: 9,
+    kLabels: [
+      { frac: 0, label: '−B' },
+      { frac: 0.5, label: '0' },
+      { frac: 1, label: 'B' }
+    ],
+    bandColors: [QUANTITIES.B.color, QUANTITIES.Ek.color],
+    defaultColor: QUANTITIES.B.color
+  }
+  // 3. Gas di Fermi: g(E) ∝ √E e g(E) f(E) a k_BT = 0,1 E_F
+  const mu = exactChemicalPotential(0.1)
+  const s3: MethodPreviewData = {
+    id: 'transport-fermi-gas',
+    title: 'Gas di Fermi',
+    subtitle: 'g(E) ∝ √E riempita secondo Fermi–Dirac',
+    bands: [sampleCurve(N, (u) => dosRatio(2 * u)), sampleCurve(N, (u) => dosRatio(2 * u) * fermiDirac(2 * u, mu, 0.1))],
+    kNormalized: axis,
+    eMin: -0.1,
+    eMax: 1.55,
+    kLabels: [
+      { frac: 0, label: '0' },
+      { frac: 0.5, label: 'E_F' },
+      { frac: 1, label: '2E_F' }
+    ],
+    bandColors: [QUANTITIES.Ek.color, QUANTITIES.EF.color],
+    defaultColor: QUANTITIES.EF.color
+  }
+  // 4. Sommerfeld: occupazione lungo k_x della sfera a riposo e traslata di δk
+  const s4: MethodPreviewData = {
+    id: 'transport-sommerfeld',
+    title: 'Trasporto di Sommerfeld',
+    subtitle: 'La sfera di Fermi traslata di δk = −e𝓔τ/ħ',
+    bands: [
+      sampleCurve(N, (u) => fermiDirac(Math.abs(3 * u - 1.5), 1, 0.02)),
+      sampleCurve(N, (u) => fermiDirac(Math.abs(3 * u - 1.5 - 0.18), 1, 0.02) * 0.94)
+    ],
+    kNormalized: axis,
+    eMin: -0.1,
+    eMax: 1.2,
+    kLabels: [
+      { frac: 1 / 6, label: '−k_F' },
+      { frac: 0.5, label: '0' },
+      { frac: 5 / 6, label: 'k_F' }
+    ],
+    bandColors: [QUANTITIES.Ek.color, QUANTITIES.EF.color],
+    defaultColor: QUANTITIES.EF.color
+  }
+  return [s1, s2, s3, s4]
+}
+
+let cachedTransportPreview: readonly MethodPreviewData[] | null = null
+
+export function getTransportPreviewCurves(): readonly MethodPreviewData[] {
+  if (!cachedTransportPreview) cachedTransportPreview = computeTransportPreviewCurves()
+  return cachedTransportPreview
 }

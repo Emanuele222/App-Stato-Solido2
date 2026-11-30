@@ -16,7 +16,8 @@ export const homeStrings = {
   upcomingAriaLabel: (title: string): string => `${title}, capitolo in arrivo, non ancora disponibile.`,
   chapterDescriptions: {
     bands: 'Reticolo vuoto, Kronig–Penney, quasi liberi, legami forti 1D e 2D, k·p, pseudopotenziale e bande dei materiali veri.',
-    phonons: 'Catene 1D, rami 3D, pacchetti d’onda, modi quantizzati, Umklapp e modello di Debye.'
+    phonons: 'Catene 1D, rami 3D, pacchetti d’onda, modi quantizzati, Umklapp e modello di Debye.',
+    transport: 'Drude, effetto Hall, gas di Fermi e trasporto di Sommerfeld.'
   },
   upcomingSummary: 'Contenuto in fase di progettazione per le versioni successive.',
   upcomingStatusNote: 'Non disponibile'
