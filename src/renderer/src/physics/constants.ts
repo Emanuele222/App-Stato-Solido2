@@ -79,3 +79,14 @@ export function mevToThz(energyMev: number): number {
 export function amuToKg(massAmu: number): number {
   return massAmu * AMU_KG
 }
+
+// --- Costanti SI del capitolo «Modelli di trasporto» (CODATA 2018, dispensa Riva cap. 3) ---
+
+/** Carica elementare e in C (valore esatto SI). */
+export const E_CHARGE_C = 1.602176634e-19
+
+/** Massa dell'elettrone m₀ in kg (CODATA 2018). */
+export const ME_KG = 9.1093837015e-31
+
+/** Raggio di Bohr a₀ in m (CODATA 2018). */
+export const BOHR_RADIUS_M = 5.29177210903e-11

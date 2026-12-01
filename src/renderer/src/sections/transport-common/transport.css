@@ -1,0 +1,131 @@
+/* Stili comuni del capitolo «Modelli di trasporto» — solo variabili del tema, nessun colore scritto a mano. */
+
+.tr-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.tr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 0 14px 2px;
+  flex-wrap: wrap;
+  min-height: 24px;
+}
+
+.tr-bar .chart-legend {
+  padding: 0;
+}
+
+.tr-bar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.tr-row {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  gap: 0;
+}
+
+.tr-cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tr-cell + .tr-cell {
+  border-left: 1px solid var(--line);
+}
+
+.tr-cell.is-side {
+  flex: 0 0 clamp(180px, 34%, 300px);
+}
+
+.tr-cell > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tr-cell > canvas.is-interactive {
+  cursor: crosshair;
+}
+
+.tr-cell > canvas:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.tr-cell-title {
+  position: absolute;
+  top: 4px;
+  left: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tr-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.tr-seg-btn {
+  height: 22px;
+  padding: 0 9px;
+  font-size: 11px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.tr-seg-btn:last-child {
+  border-right: 0;
+}
+
+.tr-seg-btn:hover {
+  color: var(--text);
+}
+
+.tr-seg-btn[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.tr-note {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.tr-params {
+  display: contents;
+}
+
+.values .tr-dim {
+  color: var(--dim);
+}

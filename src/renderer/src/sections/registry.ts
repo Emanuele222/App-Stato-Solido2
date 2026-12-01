@@ -20,6 +20,10 @@ import { Phonon3DSection } from './phonon-3d/Phonon3DSection'
 import { PhononWavepacketSection } from './phonon-wavepacket/PhononWavepacketSection'
 import { PhononQuantumSection } from './phonon-quantum/PhononQuantumSection'
 import { PhononSpecificHeatSection } from './phonon-specific-heat/PhononSpecificHeatSection'
+import { DrudeSection } from './transport-drude/DrudeSection'
+import { HallSection } from './transport-hall/HallSection'
+import { FermiGasSection } from './transport-fermi-gas/FermiGasSection'
+import { SommerfeldSection } from './transport-sommerfeld/SommerfeldSection'
 
 export interface SectionEntry {
   readonly id: string
@@ -42,7 +46,11 @@ export const SECTIONS: readonly SectionEntry[] = [
   { id: 'phonon-3d', chapterId: 'phonons', title: s.sections.phonon3d, component: Phonon3DSection },
   { id: 'phonon-wavepacket', chapterId: 'phonons', title: s.sections.phononWavepacket, component: PhononWavepacketSection },
   { id: 'phonon-quantum', chapterId: 'phonons', title: s.sections.phononQuantum, component: PhononQuantumSection },
-  { id: 'phonon-specific-heat', chapterId: 'phonons', title: s.sections.phononSpecificHeat, component: PhononSpecificHeatSection }
+  { id: 'phonon-specific-heat', chapterId: 'phonons', title: s.sections.phononSpecificHeat, component: PhononSpecificHeatSection },
+  { id: 'transport-drude', chapterId: 'transport', title: s.sections.transportDrude, component: DrudeSection },
+  { id: 'transport-hall', chapterId: 'transport', title: s.sections.transportHall, component: HallSection },
+  { id: 'transport-fermi-gas', chapterId: 'transport', title: s.sections.transportFermiGas, component: FermiGasSection },
+  { id: 'transport-sommerfeld', chapterId: 'transport', title: s.sections.transportSommerfeld, component: SommerfeldSection }
 ]
 
 export const CHAPTERS: readonly NavChapter[] = [
@@ -61,6 +69,16 @@ export const CHAPTERS: readonly NavChapter[] = [
     title: s.chapters.phonons,
     accentQuantity: 'omega',
     sections: SECTIONS.filter((x) => x.chapterId === 'phonons').map((x) => ({
+      id: x.id,
+      title: x.title,
+      available: x.component !== null
+    }))
+  },
+  {
+    id: 'transport',
+    title: s.chapters.transport,
+    accentQuantity: 'sigma',
+    sections: SECTIONS.filter((x) => x.chapterId === 'transport').map((x) => ({
       id: x.id,
       title: x.title,
       available: x.component !== null
@@ -109,6 +127,13 @@ export const ALL_CHAPTERS: readonly ChapterEntry[] = [
     id: 'semiconductors',
     title: s.upcoming[2],
     status: 'upcoming'
+  },
+  {
+    id: 'transport',
+    title: s.chapters.transport,
+    status: 'active',
+    sectionsCount: SECTIONS.filter((x) => x.chapterId === 'transport').length,
+    defaultSectionId: 'transport-drude'
   }
 ]
 

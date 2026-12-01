@@ -18,11 +18,12 @@ export const shellStrings = {
       const ready = all.filter((x) => x.component !== null).length
       return `${ready}/${all.length}`
     }
-    return `Capitoli attivi: Teoria delle bande (${count('bands')}) e Fononi (${count('phonons')}).`
+    return `Capitoli attivi: Teoria delle bande (${count('bands')}), Fononi (${count('phonons')}) e Modelli di trasporto (${count('transport')}).`
   },
   chapters: {
     bands: 'Teoria delle bande',
-    phonons: 'Fononi'
+    phonons: 'Fononi',
+    transport: 'Modelli di trasporto'
   },
   sections: {
     emptyLattice: 'Reticolo vuoto e schemi di zona',
@@ -38,7 +39,11 @@ export const shellStrings = {
     phonon3d: 'Rami 3D e cristalli reali',
     phononWavepacket: 'Pacchetti d’onda (fase e gruppo)',
     phononQuantum: 'Modi quantizzati e Umklapp',
-    phononSpecificHeat: 'Calore specifico e Debye'
+    phononSpecificHeat: 'Calore specifico e Debye',
+    transportDrude: 'Drude: urti e legge di Ohm',
+    transportHall: 'Effetto Hall',
+    transportFermiGas: 'Gas di Fermi e Fermi–Dirac',
+    transportSommerfeld: 'Trasporto di Sommerfeld'
   },
   upcoming: ['Cristallografia', 'Reticolo reciproco e diffrazione', 'Semiconduttori']
 } as const

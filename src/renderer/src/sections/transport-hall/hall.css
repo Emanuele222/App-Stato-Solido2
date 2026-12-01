@@ -1,0 +1,4 @@
+/* Sezione «Effetto Hall»: la lastra ha più spazio del grafico. */
+.scene:has(.tr-hall-slab) {
+  grid-template-rows: minmax(0, 52fr) minmax(0, 48fr);
+}

@@ -1,0 +1,4 @@
+/* Sezione «Gas di Fermi»: spazio k e grafico si dividono la scena quasi a metà. */
+.scene:has(.tr-fermi-k) {
+  grid-template-rows: minmax(0, 44fr) minmax(0, 56fr);
+}

@@ -1,0 +1,4 @@
+/* Sezione «Drude»: la scena del gas è la vista principale. */
+.scene:has(.tr-drude-gas) {
+  grid-template-rows: minmax(0, 55fr) minmax(0, 45fr);
+}
