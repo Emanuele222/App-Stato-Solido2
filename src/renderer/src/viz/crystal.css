@@ -1,0 +1,163 @@
+/*
+ * Stili dei componenti comuni di cristallografia (incarico 18): CrystalViewer3D,
+ * LatticeView2D, PlotCanvas. Solo variabili del tema, nessun colore scritto a mano.
+ * Ogni vista ha un'altezza minima esplicita: riempie il contenitore, ma non scende
+ * mai sotto il minimo (Surface3D era arrivato a 5–38 px).
+ */
+
+.plot-canvas-host,
+.lattice2d-host,
+.crystal3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.plot-canvas-host {
+  min-height: var(--plot-min-h, 180px);
+}
+
+.lattice2d-host {
+  min-height: var(--lattice-min-h, 240px);
+  overflow: hidden;
+}
+
+.plot-canvas-host > canvas,
+.lattice2d-host > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Maniglie della vista 2D: elementi focalizzabili sopra il disegno (la maniglia è disegnata nel canvas). */
+.lattice2d-handle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  outline: none;
+}
+
+.lattice2d-handle:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+/* ---------- visore 3D ---------- */
+
+.crystal3d {
+  min-height: var(--crystal3d-min-h, 260px);
+  display: flex;
+  flex-direction: column;
+}
+
+.crystal3d-host {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: var(--crystal3d-min-h, 260px);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.crystal3d-host:active {
+  cursor: grabbing;
+}
+
+.crystal3d-host:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.crystal3d-host > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.crystal3d-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.crystal3d-actions {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+
+.crystal3d-btn {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 12px;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.crystal3d-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.crystal3d-btn[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--focus);
+}
+
+.crystal3d-handle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  outline: none;
+}
+
+.crystal3d-handle:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+.crystal3d-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font-size: 11px;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+/* ---------- scheda guida (ui/GuidePanel.tsx) ---------- */
+
+.guide-body [data-q] {
+  border-radius: 3px;
+  transition: background-color 0.15s;
+}
+
+.guide-body [data-q].is-on {
+  background: color-mix(in srgb, var(--q) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-body [data-q] {
+    transition: none;
+  }
+}

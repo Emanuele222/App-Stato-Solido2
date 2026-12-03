@@ -3,9 +3,9 @@
  * («Capitolo 1 — Teoria delle bande»). Una sezione senza componente è
  * visibile ma non selezionabile.
  */
-import type { ComponentType } from 'react'
 import type { NavChapter } from '../ui/shell'
 import { shellStrings as s } from '../strings'
+import type { SectionEntry } from './types'
 import { NearlyFreeSection } from './nearly-free/NearlyFreeSection'
 import { EmptyLatticeSection } from './empty-lattice/EmptyLatticeSection'
 import { KronigPenneySection } from './kronig-penney/KronigPenneySection'
@@ -24,13 +24,11 @@ import { DrudeSection } from './transport-drude/DrudeSection'
 import { HallSection } from './transport-hall/HallSection'
 import { FermiGasSection } from './transport-fermi-gas/FermiGasSection'
 import { SommerfeldSection } from './transport-sommerfeld/SommerfeldSection'
+import { CRYSTALLOGRAPHY_SECTIONS } from './crystallography'
+import { RECIPROCAL_SECTIONS } from './reciprocal'
 
-export interface SectionEntry {
-  readonly id: string
-  readonly chapterId: string
-  readonly title: string
-  readonly component: ComponentType | null
-}
+// Il tipo sta in ./types perché i registri dei capitoli lo importano senza passare di qui.
+export type { SectionEntry } from './types'
 
 export const SECTIONS: readonly SectionEntry[] = [
   { id: 'empty-lattice', chapterId: 'bands', title: s.sections.emptyLattice, component: EmptyLatticeSection },
@@ -50,7 +48,10 @@ export const SECTIONS: readonly SectionEntry[] = [
   { id: 'transport-drude', chapterId: 'transport', title: s.sections.transportDrude, component: DrudeSection },
   { id: 'transport-hall', chapterId: 'transport', title: s.sections.transportHall, component: HallSection },
   { id: 'transport-fermi-gas', chapterId: 'transport', title: s.sections.transportFermiGas, component: FermiGasSection },
-  { id: 'transport-sommerfeld', chapterId: 'transport', title: s.sections.transportSommerfeld, component: SommerfeldSection }
+  { id: 'transport-sommerfeld', chapterId: 'transport', title: s.sections.transportSommerfeld, component: SommerfeldSection },
+  // Capitoli 2 e 3 (incarico 18): ciascun autore tocca solo il registro del suo capitolo
+  ...CRYSTALLOGRAPHY_SECTIONS,
+  ...RECIPROCAL_SECTIONS
 ]
 
 export const CHAPTERS: readonly NavChapter[] = [
@@ -59,6 +60,26 @@ export const CHAPTERS: readonly NavChapter[] = [
     title: s.chapters.bands,
     accentQuantity: 'E',
     sections: SECTIONS.filter((x) => x.chapterId === 'bands').map((x) => ({
+      id: x.id,
+      title: x.title,
+      available: x.component !== null
+    }))
+  },
+  {
+    id: 'crystallography',
+    title: s.chapters.crystallography,
+    accentQuantity: 'a',
+    sections: SECTIONS.filter((x) => x.chapterId === 'crystallography').map((x) => ({
+      id: x.id,
+      title: x.title,
+      available: x.component !== null
+    }))
+  },
+  {
+    id: 'reciprocal-diffraction',
+    title: s.chapters.reciprocal,
+    accentQuantity: 'k',
+    sections: SECTIONS.filter((x) => x.chapterId === 'reciprocal-diffraction').map((x) => ({
       id: x.id,
       title: x.title,
       available: x.component !== null
@@ -108,13 +129,17 @@ export const ALL_CHAPTERS: readonly ChapterEntry[] = [
   },
   {
     id: 'crystallography',
-    title: s.upcoming[0],
-    status: 'upcoming'
+    title: s.chapters.crystallography,
+    status: 'active',
+    sectionsCount: SECTIONS.filter((x) => x.chapterId === 'crystallography').length,
+    defaultSectionId: 'crystal-bravais-2d'
   },
   {
     id: 'reciprocal-diffraction',
-    title: s.upcoming[1],
-    status: 'upcoming'
+    title: s.chapters.reciprocal,
+    status: 'active',
+    sectionsCount: SECTIONS.filter((x) => x.chapterId === 'reciprocal-diffraction').length,
+    defaultSectionId: 'recip-bragg'
   },
   {
     id: 'phonons',
@@ -125,7 +150,7 @@ export const ALL_CHAPTERS: readonly ChapterEntry[] = [
   },
   {
     id: 'semiconductors',
-    title: s.upcoming[2],
+    title: s.upcoming[0],
     status: 'upcoming'
   },
   {

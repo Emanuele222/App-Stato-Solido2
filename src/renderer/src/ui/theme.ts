@@ -89,7 +89,19 @@ export const QUANTITIES = {
   /** densità elettronica n (e raggio r_s) */
   n: { color: '#f28482', name: 'densità elettronica n' },
   /** conducibilità σ, resistività ρ = 1/σ e densità di corrente j */
-  sigma: { color: '#ffd08a', name: 'conducibilità σ e densità di corrente j' }
+  sigma: { color: '#ffd08a', name: 'conducibilità σ e densità di corrente j' },
+  /** indici di Miller (hkl), [uvw], piani e direzioni (capitoli «Cristallografia» e «Reticolo reciproco») */
+  hkl: { color: '#d68cff', name: 'indici di Miller, piani e direzioni' },
+  /** lunghezza d'onda λ dei raggi X (e delle sonde) */
+  lambda: { color: '#66e3a6', name: 'lunghezza d’onda λ' },
+  /** angolo di Bragg θ (dai piani) e 2θ del diffrattogramma; Θ_D di Debye è `Theta` */
+  braggAngle: { color: '#b8e05a', name: 'angolo di Bragg θ e 2θ' },
+  /** fattore di struttura S_G e intensità I ∝ |S_G|² */
+  SG: { color: '#ff7ad0', name: 'fattore di struttura S_G e intensità' },
+  /** fattore di forma atomico f_j */
+  fj: { color: '#ffa6c9', name: 'fattore di forma atomico f_j' },
+  /** raggio atomico R (sfere al contatto) e frazione di impacchettamento f */
+  rAtom: { color: '#a99cff', name: 'raggio atomico R e impacchettamento' }
 } as const
 
 export type QuantityId = keyof typeof QUANTITIES
@@ -136,7 +148,13 @@ export const DERIVED_TONES = {
   /** flusso di calore j_q, conducibilità termica κ e numero di Lorenz: tinta chiara di T */
   heatCurrent: { from: 'T', color: '#ffb59e', name: 'corrente termica e κ (tinta chiara di T)' },
   /** stati svuotati in coda alla sfera di Fermi traslata: tinta scura di E_F */
-  emptiedStates: { from: 'EF', color: '#8a5634', name: 'stati svuotati dalla traslazione (tinta scura di E_F)' }
+  emptiedStates: { from: 'EF', color: '#8a5634', name: 'stati svuotati dalla traslazione (tinta scura di E_F)' },
+  /** reticolo reciproco: b_i, punti e vettori G, zone di Brillouin. Tinta più blu e satura di a, distinguibile accanto ad a */
+  reciprocal: { from: 'a', color: '#4f9dff', name: 'reticolo reciproco b_i, G e zone (tinta blu di a)' },
+  /** vettore d'onda diffuso k′ (Ewald, Laue): tinta ambra di k */
+  kPrime: { from: 'k', color: '#f29a1f', name: 'vettore d’onda diffuso k′ (tinta ambra di k)' },
+  /** distanza interplanare d_hkl: tinta chiara di hkl */
+  dSpacing: { from: 'hkl', color: '#efcdff', name: 'distanza interplanare d_hkl (tinta chiara di hkl)' }
 } as const
 
 export type DerivedToneId = keyof typeof DERIVED_TONES
@@ -226,10 +244,39 @@ export function installTheme(doc: Document = document): void {
   if (doc.getElementById('theme-vars')) return
   const style = doc.createElement('style')
   style.id = 'theme-vars'
-  style.textContent = themeCss()
+  style.textContent = themeCss() + '\n' + speciesCss()
   doc.head.prepend(style)
 }
 
 function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
+}
+
+/**
+ * Specie atomiche (capitoli «Cristallografia» e «Reticolo reciproco»): toni neutri,
+ * perché il colore resta riservato alle grandezze. `A` chiaro (catione, primo
+ * sottoreticolo), `B` scuro (anione, secondo sottoreticolo), `same` per gli atomi
+ * tutti uguali. `stroke` è il contorno netto della sfera o del pallino.
+ * Il CSS li riceve come --species-<id> e --species-<id>-stroke.
+ */
+export const SPECIES = {
+  A: { fill: '#dfe2e7', stroke: '#f6f7f9', name: 'specie A (catione, sottoreticolo A)' },
+  B: { fill: '#6c7480', stroke: '#9aa1ab', name: 'specie B (anione, sottoreticolo B)' },
+  same: { fill: '#b2b8c1', stroke: '#d9dde2', name: 'atomi tutti uguali' }
+} as const
+
+export type SpeciesId = keyof typeof SPECIES
+
+export function speciesColor(id: SpeciesId): string {
+  return SPECIES[id].fill
+}
+
+/** Variabili CSS delle specie (aggiunte a quelle di themeCss da installTheme). */
+export function speciesCss(): string {
+  const vars: string[] = []
+  for (const [id, sp] of Object.entries(SPECIES)) {
+    vars.push(`--species-${id.toLowerCase()}:${sp.fill};`)
+    vars.push(`--species-${id.toLowerCase()}-stroke:${sp.stroke};`)
+  }
+  return `:root{${vars.join('')}}`
 }

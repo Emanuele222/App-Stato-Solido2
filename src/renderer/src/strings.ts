@@ -18,12 +18,14 @@ export const shellStrings = {
       const ready = all.filter((x) => x.component !== null).length
       return `${ready}/${all.length}`
     }
-    return `Capitoli attivi: Teoria delle bande (${count('bands')}), Fononi (${count('phonons')}) e Modelli di trasporto (${count('transport')}).`
+    return `Capitoli attivi: Teoria delle bande (${count('bands')}), Cristallografia (${count('crystallography')}), Reticolo reciproco e diffrazione (${count('reciprocal-diffraction')}), Fononi (${count('phonons')}) e Modelli di trasporto (${count('transport')}).`
   },
   chapters: {
     bands: 'Teoria delle bande',
     phonons: 'Fononi',
-    transport: 'Modelli di trasporto'
+    transport: 'Modelli di trasporto',
+    crystallography: 'Cristallografia',
+    reciprocal: 'Reticolo reciproco e diffrazione'
   },
   sections: {
     emptyLattice: 'Reticolo vuoto e schemi di zona',
@@ -43,7 +45,17 @@ export const shellStrings = {
     transportDrude: 'Drude: urti e legge di Ohm',
     transportHall: 'Effetto Hall',
     transportFermiGas: 'Gas di Fermi e Fermi–Dirac',
-    transportSommerfeld: 'Trasporto di Sommerfeld'
+    transportSommerfeld: 'Trasporto di Sommerfeld',
+    crystalBravais2d: 'Reticolo, base e reticoli di Bravais 2D',
+    crystalCells: 'Celle: primitiva, convenzionale, Wigner–Seitz',
+    crystalCubicHcp: 'Reticoli cubici ed esagonale compatto',
+    crystalStructures: 'Reticolo + base: le strutture',
+    crystalMiller: 'Direzioni e piani: indici di Miller',
+    recipBragg: 'Raggi X e legge di Bragg',
+    recipLattice: 'Il reticolo reciproco',
+    recipEwald: 'Laue ed Ewald',
+    recipBrillouin: 'Zone di Brillouin',
+    recipStructureFactor: 'Fattore di struttura e diffrattogramma di polvere'
   },
-  upcoming: ['Cristallografia', 'Reticolo reciproco e diffrazione', 'Semiconduttori']
+  upcoming: ['Semiconduttori']
 } as const

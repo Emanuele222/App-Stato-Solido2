@@ -1,0 +1,130 @@
+% ------------------------------------------------------------------
+%  Preambolo comune della dispensa
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+\babelprovide[import, main]{italian}
+\usepackage[sc]{mathpazo}
+\linespread{1.06}
+\usepackage[scaled=0.9]{helvet}
+\usepackage{microtype}
+\usepackage[a4paper, left=2.5cm, right=2.5cm, top=2.4cm, bottom=2.6cm, headheight=14pt]{geometry}
+
+\usepackage{amsmath, amssymb}
+\usepackage{bm}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={\,}, exponent-product=\cdot}
+\DeclareSIUnit{\angstrom}{\text{\AA}}
+\usepackage{booktabs, array, tabularx, multirow}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt, parsep=0pt}
+\usepackage[font=small, labelfont={bf,sf}, format=hang, skip=6pt]{caption}
+\usepackage{float}
+\usepackage{multicol}
+
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{1F4E8C}
+\definecolor{vA}{HTML}{C0392B}
+\definecolor{vB}{HTML}{2E6FB7}
+\definecolor{vC}{HTML}{23884A}
+\definecolor{atomA}{HTML}{E15759}
+\definecolor{atomB}{HTML}{4E79A7}
+\definecolor{atomC}{HTML}{F28E2B}
+\definecolor{atomD}{HTML}{59A14F}
+\definecolor{atomE}{HTML}{B07AA1}
+\definecolor{Na}{HTML}{F28E2B}
+\definecolor{Cl}{HTML}{4E79A7}
+\definecolor{cellP}{HTML}{3C9D4E}
+\definecolor{cellC}{HTML}{1F4E8C}
+\definecolor{cellS}{HTML}{7B3FA0}
+\definecolor{bad}{HTML}{C0392B}
+\definecolor{boxdef}{HTML}{1F4E8C}
+\definecolor{boxkey}{HTML}{2A7F4F}
+\definecolor{boxwarn}{HTML}{C0622B}
+\definecolor{boxex}{HTML}{5A5A5A}
+\definecolor{boxdeep}{HTML}{6A3D9A}
+\colorlet{mapgray}{black!60}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc}
+\tikzset{
+  vec/.style={-{Stealth[length=2.4mm, width=1.7mm]}, thick},
+  bond/.style={black!22, line width=0.5pt},
+  latline/.style={black!30, thin},
+  edge/.style={black!75, line width=0.7pt},
+  edgehid/.style={black!55, line width=0.6pt, densely dashed},
+  edgelight/.style={black!50, line width=0.6pt},
+  edgelighthid/.style={black!40, line width=0.5pt, densely dashed},
+  cellprim/.style={fill=cellP!16, draw=cellP!75!black, thick},
+  cellconv/.style={fill=cellC!10, draw=cellC, thick},
+  cellconvline/.style={draw=cellC, thick, densely dashed},
+  cellshift/.style={draw=cellS, thick, dashed},
+  cellbad/.style={fill=bad!14, draw=bad, thick},
+  tri/.style={fill=vB!14, draw=vB!55, thin},
+  tri0/.style={fill=vB!45, draw=vB!80!black, thick},
+}
+
+\usepackage[skins, breakable]{tcolorbox}
+\tcbset{
+  base/.style={enhanced, breakable, sharp corners, boxrule=0pt, frame hidden,
+    left=9pt, right=8pt, top=6pt, bottom=6pt, before skip=10pt, after skip=10pt,
+    fonttitle=\sffamily\bfseries\small, coltitle=black,
+    attach title to upper, after title={\ \ }},
+}
+\newtcolorbox{definizione}[1][]{base, colback=boxdef!6, borderline west={2.6pt}{0pt}{boxdef},
+  title={\textcolor{boxdef}{Definizione}\ifx&#1&\else\ --\ #1\fi}}
+\newtcolorbox{chiave}[1][Idea chiave]{base, colback=boxkey!7, borderline west={2.6pt}{0pt}{boxkey},
+  title={\textcolor{boxkey}{#1}}}
+\newtcolorbox{attenzione}[1][Attenzione]{base, colback=boxwarn!8, borderline west={2.6pt}{0pt}{boxwarn},
+  title={\textcolor{boxwarn}{#1}}}
+\newtcolorbox{esempio}[1][]{base, colback=boxex!6, borderline west={2.6pt}{0pt}{boxex},
+  title={\textcolor{boxex}{Esempio}\ifx&#1&\else\ --\ #1\fi}}
+\newtcolorbox{approfondimento}[1][]{base, colback=boxdeep!6, borderline west={2.6pt}{0pt}{boxdeep},
+  title={\textcolor{boxdeep}{Approfondimento}\ifx&#1&\else\ --\ #1\fi}}
+\newtcolorbox{infobox}[1][]{base, colback=black!4, borderline west={2.6pt}{0pt}{black!55},
+  title={#1}}
+
+\usepackage{titlesec}
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{accent!85!black}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}[runin]{\sffamily\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\section}{0pt}{16pt plus 3pt minus 2pt}{7pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{5pt plus 2pt}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 2pt}{0.6em}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\sffamily\footnotesize\color{black!60} Fisica dello Stato Solido -- Struttura cristallina e diffrazione}
+\fancyhead[R]{\sffamily\footnotesize\color{black!60} Lezioni 1, 1a, 1b-c, 1d, 2a}
+\fancyfoot[C]{\sffamily\footnotesize\thepage}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Struttura cristallina e diffrazione - dispensa di studio}, pdfauthor={}}
+
+% ---------------------------------------------------------- comandi
+\newcommand{\va}{\mathbf a}
+\newcommand{\vb}{\mathbf b}
+\newcommand{\vc}{\mathbf c}
+\newcommand{\vr}{\mathbf r}
+\newcommand{\vR}{\mathbf R}
+\newcommand{\vT}{\mathbf T}
+\newcommand{\xh}{\hat{\mathbf x}}
+\newcommand{\yh}{\hat{\mathbf y}}
+\newcommand{\zh}{\hat{\mathbf z}}
+\newcommand{\h}{\tfrac12}
+\newcommand{\coord}[1]{\textsf{#1}}
+\newcommand{\figura}[1]{\input{figs/#1.tex}}
+
+% ---------------------------------------------------------- float
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\usepackage{needspace}
+
+\newcommand{\dd}{\mathrm d}

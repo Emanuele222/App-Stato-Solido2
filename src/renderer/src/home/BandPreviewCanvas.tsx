@@ -1,6 +1,7 @@
 /**
  * Canvas per la miniatura a riposo e l'anteprima ciclica animata delle bande.
  * Supporta la transizione morbida (cross-fade interpolata) tra i metodi.
+ * Se i dati hanno un disegno libero (`draw`, incarico 18), lo usa al posto delle curve.
  */
 import type { JSX } from 'react'
 import { QUANTITIES, TOKENS } from '../ui/theme'
@@ -46,6 +47,15 @@ function drawMethodBands(
   alpha: number
 ): void {
   if (alpha <= 0.005) return
+
+  // disegno libero (miniature di «Cristallografia»): sostituisce le curve
+  if (data.draw) {
+    ctx.save()
+    ctx.globalAlpha = alpha
+    data.draw(ctx, size)
+    ctx.restore()
+    return
+  }
 
   ctx.save()
   ctx.globalAlpha = alpha

@@ -1,0 +1,39 @@
+\begin{tikzpicture}[font=\small]
+\begin{scope}\clip (-0.6,-0.6) rectangle (4.4,2.9);
+\draw[boxwarn!45] (6.218,-5.545) -- (-8.222,1.347);
+\draw[boxwarn!45] (6.468,-5.02) -- (-7.971,1.871);
+\draw[boxwarn!45] (6.719,-4.495) -- (-7.721,2.396);
+\draw[boxwarn!45] (6.969,-3.971) -- (-7.47,2.921);
+\draw[boxwarn!45] (7.22,-3.446) -- (-7.22,3.446);
+\draw[boxwarn!45] (7.47,-2.921) -- (-6.969,3.971);
+\draw[boxwarn, line width=1.1pt] (7.721,-2.396) -- (-6.719,4.495);
+\draw[boxwarn!45] (7.971,-1.871) -- (-6.468,5.02);
+\draw[boxwarn!45] (8.222,-1.347) -- (-6.218,5.545);
+\draw[boxwarn!45] (8.472,-0.822) -- (-5.968,6.07);
+\draw[boxwarn!45] (8.723,-0.297) -- (-5.717,6.595);
+\draw[boxwarn!45] (8.973,0.228) -- (-5.467,7.119);
+\draw[boxwarn!45] (9.224,0.752) -- (-5.216,7.644);
+\draw[boxwarn!45] (9.474,1.277) -- (-4.966,8.169);
+\draw[boxwarn!45] (9.724,1.802) -- (-4.715,8.694);
+\draw[boxwarn!45] (9.975,2.327) -- (-4.465,9.218);
+\fill[black!85] (-0.35,2.1) circle (0.05);
+\fill[black!85] (0,0) circle (0.05);
+\fill[black!85] (0.5,1.05) circle (0.05);
+\fill[black!85] (1,2.1) circle (0.05);
+\fill[black!85] (1.35,0) circle (0.05);
+\fill[black!85] (1.85,1.05) circle (0.05);
+\fill[black!85] (2.35,2.1) circle (0.05);
+\fill[black!85] (2.7,0) circle (0.05);
+\fill[black!85] (3.2,1.05) circle (0.05);
+\fill[black!85] (3.7,2.1) circle (0.05);
+\fill[black!85] (4.05,0) circle (0.05);
+\end{scope}
+\draw[vec, vA] (0,0) -- (1.35,0) node[below=1pt, font=\scriptsize] {$\mathbf a_1$};
+\draw[vec, vB] (0,0) -- (0.5,1.05) node[left=1pt, font=\scriptsize] {$\mathbf a_2$};
+\node[font=\scriptsize, below=2pt, fill=white, inner sep=1pt] at (2.7,0) {$2\mathbf a_1$};
+\node[font=\scriptsize, left=3pt, fill=white, inner sep=1pt] at (0.5,1.05) {};
+\draw[vec, vC, line width=1.3pt] (0,0) -- (0.754,1.579) node[above=1pt, font=\scriptsize, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] {$\mathbf G_{12}$};
+\draw[black!75, |<->|] (3.594,0.218) -- (3.845,0.742) node[midway, right=2pt, font=\scriptsize, fill=white, inner sep=0.5pt] {$d_{12}$};
+\node[font=\scriptsize, text=boxwarn!90!black, anchor=west, align=left] at (4.5,2.2) {rette $(12)$:\\intercette $2\mathbf a_1$, $\mathbf a_2$};
+\node[font=\scriptsize, text=vC!85!black, anchor=west, align=left] at (4.5,1.0) {$\mathbf G_{12}=\mathbf b_1+2\mathbf b_2$\\è normale alle rette\\e $d_{12}=2\pi/|\mathbf G_{12}|$};
+\end{tikzpicture}

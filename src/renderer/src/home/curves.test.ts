@@ -8,7 +8,12 @@ import {
   getPhononRestingCurves,
   getPreviewCalculationTimeMs,
   getPreviewCurves,
-  getRestingCurves
+  getRestingCurves,
+  computeReciprocalPreviewCurves,
+  computeReciprocalRestingCurves,
+  getReciprocalPreviewCurves,
+  getReciprocalRestingCurves,
+  siPowderPeaks
 } from './curves'
 
 describe('home/curves: preparazione curve anteprima e miniatura', () => {
@@ -172,5 +177,71 @@ describe('home/curves: curve anteprima e miniatura del capitolo Fononi', () => {
   it('memorizza in cache getPhononRestingCurves e getPhononPreviewCurves', () => {
     expect(getPhononRestingCurves()).toBe(getPhononRestingCurves())
     expect(getPhononPreviewCurves()).toBe(getPhononPreviewCurves())
+  })
+})
+
+describe('home/curves: anteprime del capitolo «Reticolo reciproco e diffrazione» (incarico 18)', () => {
+  it('produce 5 serie, una per sezione, nell’ordine del registro', () => {
+    expect(computeReciprocalPreviewCurves().map((s) => s.id)).toEqual([
+      'recip-bragg',
+      'recip-lattice',
+      'recip-ewald',
+      'recip-brillouin',
+      'recip-structure-factor'
+    ])
+  })
+
+  it('tutte le curve (a riposo e anteprima) sono finite, con ascisse in [0, 1] e un colore per curva', () => {
+    for (const item of [computeReciprocalRestingCurves(), ...computeReciprocalPreviewCurves()]) {
+      expect(item.bands.length).toBeGreaterThanOrEqual(1)
+      expect(item.eMin).toBeLessThan(item.eMax)
+      expect(item.bandColors?.length).toBe(item.bands.length)
+      for (let i = 0; i < item.kNormalized.length; i++) {
+        expect(item.kNormalized[i]).toBeGreaterThanOrEqual(0)
+        expect(item.kNormalized[i]).toBeLessThanOrEqual(1)
+      }
+      for (const band of item.bands) {
+        expect(band.length).toBe(item.kNormalized.length)
+        for (let i = 0; i < band.length; i++) {
+          expect(Number.isFinite(band[i])).toBe(true)
+          // ogni curva resta dentro la finestra verticale della miniatura
+          expect(band[i]).toBeGreaterThanOrEqual(item.eMin)
+          expect(band[i]).toBeLessThanOrEqual(item.eMax)
+        }
+      }
+      for (const l of item.kLabels) {
+        expect(l.frac).toBeGreaterThanOrEqual(0)
+        expect(l.frac).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
+  it('i picchi del Si (powderPattern) tornano con riferimento-formule.md punto 8 (r. 2876–2890)', () => {
+    const peaks = siPowderPeaks()
+    const at = (id: string): number => peaks.find((p) => p.id === id)!.twoThetaDeg
+    expect(at('111')).toBeCloseTo(28.4, 1)
+    expect(at('220')).toBeCloseTo(47.3, 1)
+    expect(at('311')).toBeCloseTo(56.1, 1)
+    expect(at('400')).toBeCloseTo(69.1, 1)
+    expect(at('444')).toBeCloseTo(158.6, 1)
+    expect(at('200')).toBeCloseTo(33.0, 1)
+    expect(at('222')).toBeCloseTo(58.9, 1)
+    expect(at('111b')).toBeCloseTo(25.7, 1)
+    expect(at('220b')).toBeCloseTo(42.5, 1)
+    expect(peaks.filter((p) => p.state === 'extinct').map((p) => p.id)).toEqual(['200', '222', '420', '600/442', '622'])
+  })
+
+  it('nel diffrattogramma a riposo il 200 estinto non c’è e il 111 sì', () => {
+    const r = computeReciprocalRestingCurves()
+    const curve = r.bands[0]
+    const n = curve.length
+    const valueAt = (deg: number): number => curve[Math.round(((deg - 20) / 145) * (n - 1))]
+    expect(valueAt(32.96)).toBeLessThan(1e-3)
+    expect(valueAt(28.44)).toBeGreaterThan(0.1)
+  })
+
+  it('memorizza in cache a riposo e anteprima', () => {
+    expect(getReciprocalRestingCurves()).toBe(getReciprocalRestingCurves())
+    expect(getReciprocalPreviewCurves()).toBe(getReciprocalPreviewCurves())
   })
 })

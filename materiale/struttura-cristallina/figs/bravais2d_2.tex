@@ -1,0 +1,19 @@
+\begin{tikzpicture}
+\draw[black!35, rounded corners=3pt] (0,0) rectangle (4,2.7);
+\filldraw[cellprim] (1.05,0.55) -- (2.15,0.55) -- (2.15,1.27) -- (1.05,1.27) -- cycle;
+\fill[black!80] (1.05,0.55) circle (0.055);
+\fill[black!80] (1.05,1.27) circle (0.055);
+\fill[black!80] (1.05,1.99) circle (0.055);
+\fill[black!80] (2.15,0.55) circle (0.055);
+\fill[black!80] (2.15,1.27) circle (0.055);
+\fill[black!80] (2.15,1.99) circle (0.055);
+\fill[black!80] (3.25,0.55) circle (0.055);
+\fill[black!80] (3.25,1.27) circle (0.055);
+\fill[black!80] (3.25,1.99) circle (0.055);
+\draw[black!70] (1.31,0.55) arc (0:90:0.26);
+\node[font=\scriptsize] at (1.368,0.868) {$\varphi$};
+\draw[vec, vA] (1.05,0.55) -- (2.15,0.55) node[right=-1pt, font=\scriptsize] {$\mathbf a_1$};
+\draw[vec, vB] (1.05,0.55) -- (1.05,1.27) node[left=-1pt, font=\scriptsize] {$\mathbf a_2$};
+\node[font=\small\bfseries, anchor=north] at (2,-0.08) {2. Rettangolare};
+\node[font=\scriptsize, anchor=north] at (2,-0.5) {$|\mathbf a_1|\neq|\mathbf a_2|,\ \varphi=90^\circ$};
+\end{tikzpicture}

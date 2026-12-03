@@ -1,0 +1,138 @@
+/* Stili locali della sezione «Raggi X e legge di Bragg»: solo token del tema, nessun colore esadecimale. */
+
+/* la scena occupa la griglia della .scene: due viste, la prima (piani e raggi) più alta */
+.bragg-scene {
+  display: grid;
+  grid-template-rows: minmax(0, 56fr) minmax(0, 44fr);
+  min-height: 0;
+  height: 100%;
+  grid-row: 1 / -1;
+}
+
+.bragg-scene.is-tube {
+  grid-template-rows: minmax(0, 52fr) minmax(0, 48fr);
+}
+
+.stage:has(.bragg-scene) .scene {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-height: 740px) {
+  .stage:has(.bragg-scene) .scene {
+    grid-template-rows: minmax(470px, 1fr);
+  }
+}
+
+.bragg-view-planes .view-body {
+  min-height: 220px;
+}
+
+.bragg-scene .view + .view {
+  border-top: 1px solid var(--line);
+}
+
+.bragg-lit {
+  color: var(--q-SG);
+}
+
+/* bottoni degli ordini, sopra il disegno in alto a sinistra */
+.bragg-orders {
+  position: absolute;
+  top: 4px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+.bragg-orders > * {
+  pointer-events: auto;
+}
+
+.bragg-orders-label {
+  color: var(--muted);
+}
+
+.bragg-orders-missing {
+  color: var(--dim);
+}
+
+.bragg-order {
+  height: 21px;
+  min-width: 26px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--q) 55%, var(--line));
+  border-radius: 99px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.bragg-order:hover,
+.bragg-order:focus-visible {
+  color: var(--text);
+  border-color: var(--q);
+}
+
+.bragg-order[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--q);
+  border-color: var(--q);
+}
+
+/* tubo: scelta dell'anodo */
+.bragg-anode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.bragg-anode-label {
+  color: var(--muted);
+}
+
+/* i due membri numerici sotto la formula */
+.bragg-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13.5px;
+  margin: -4px 0 10px;
+  padding: 4px 8px;
+  border-left: 2px solid var(--line);
+}
+
+.bragg-members.is-lit {
+  border-left-color: var(--q-SG);
+}
+
+.bragg-formula-panel .values {
+  grid-template-columns: minmax(62px, auto) minmax(0, 1fr);
+}
+
+.bragg-order-row {
+  display: block;
+}
+
+.bragg-order-row.is-lit {
+  color: var(--q-SG);
+}
+
+.bragg-values .sub.note,
+.bragg-values .sub.nowrap {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bragg-order {
+    transition: none;
+  }
+}

@@ -20,10 +20,11 @@ Dipende dal ruolo indicato nell'incarico.
 ## Ambiente
 - Node non è nel sistema: `export PATH="$PWD/.tools/node/bin:$PATH"` prima di ogni comando.
 - `npm test` (Vitest, solo `src/**/*.test.ts`), `npm run typecheck`, `npm run build`, `npm run dev:web` (interfaccia nel browser).
+- Se l'incarico dice che il server di sviluppo è già attivo (porta 5173, avviato dalla regia), usa quello: non avviarne un altro e non chiuderlo.
 - Nessuna dipendenza nuova senza motivarla nel rapporto. Niente commit, niente push. Non lasciare processi in esecuzione.
 
 ## Fisica
-- Fonte unica: le dispense `materiale/parte3/dispensa.tex` e `materiale/parte4/dispensa.tex`. Notazione: tabella «Notazione» di `progetto.md`. Unità: Å ed eV, ħ²/2m₀ = 3,80998 eV·Å².
+- Fonti: le dispense `materiale/parte3/dispensa.tex` e `materiale/parte4/dispensa.tex` (Teoria delle bande) e `materiale/struttura-cristallina/dispensa.tex` (Cristallografia, Reticolo reciproco e diffrazione; estratto in `materiale/struttura-cristallina/riferimento-formule.md`). Notazione: tabella «Notazione» di `progetto.md`. Unità: Å ed eV, ħ²/2m₀ = 3,80998 eV·Å².
 - `materiale/` è in sola lettura. Se una formula o un numero della dispensa ti sembra sbagliato, segnalalo: non correggerlo in silenzio.
 
 ## Rapporto

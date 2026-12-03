@@ -14,11 +14,11 @@ Applicazione desktop locale per studenti universitari di fisica dello stato soli
 | Materiali | Parametri liberi + preset di materiali reali |
 | Passo-passo, sfide, quiz | Esclusi dalla prima versione |
 | Lingua | Italiano, predisposta per l'inglese |
-| Notazione e contenuti | Quelli delle dispense dell'utente (Parte 3 e Parte 4, in `materiale/`), che già uniformano le slide del corso |
+| Notazione e contenuti | Quelli delle dispense dell'utente (Parte 3 e Parte 4, in `materiale/`), che già uniformano le slide del corso; per Cristallografia e Reticolo reciproco la dispensa «Struttura cristallina» (`materiale/struttura-cristallina/`) |
 | Prima versione | Capitolo **Teoria delle bande** completo: 6 metodi + 3 strumenti trasversali |
 
 ## Struttura dell'app
-- **Schermata iniziale**: griglia regolare di cinque riquadri uguali, uno per capitolo; nessuna sezione elencata. «Teoria delle bande» è attivo: miniatura a bande disegnata dal codice che, con il cursore fermo sopra per 2 secondi, scorre i sei metodi con le bande vere ed elenca le sezioni; il clic porta alla prima sezione. Cristallografia, Reticolo reciproco e diffrazione, Fononi e Semiconduttori sono attenuati, con uno schizzo fermo e l'etichetta «in arrivo», non cliccabili. Dentro una sezione, il nome dell'app nella barra laterale riporta alla schermata iniziale. Incarico: `incarichi/gemini-08-schermata-iniziale.md`.
+- **Schermata iniziale**: griglia regolare di cinque riquadri uguali, uno per capitolo; nessuna sezione elencata. «Teoria delle bande» è attivo: miniatura a bande disegnata dal codice che, con il cursore fermo sopra per 2 secondi, scorre i sei metodi con le bande vere ed elenca le sezioni; il clic porta alla prima sezione. Cristallografia, Reticolo reciproco e diffrazione, Fononi e Semiconduttori sono attenuati, con uno schizzo fermo e l'etichetta «in arrivo», non cliccabili (poi Fononi e Trasporto sono diventati attivi; Cristallografia e Reticolo reciproco lo diventano con l'incarico 18). Dentro una sezione, il nome dell'app nella barra laterale riporta alla schermata iniziale. Incarico: `incarichi/gemini-08-schermata-iniziale.md`.
 - **Schermata di sezione** (layout base, adattabile):
   - sinistra: barra capitoli/sezioni
   - centro: scena 2D/3D; sotto, i parametri (slider + menu preset materiali)
@@ -53,6 +53,30 @@ Preset con dati completi nelle dispense: Si e Ge (solo fattori simmetrici), GaAs
 - **Sonda di massa efficace** (P3 §13): punto trascinabile sulla banda → parabola osculatrice, m* = ħ²/(d²E/dk²), v = (1/ħ)·dE/dk, lacune con m_h = −m*.
 - **Confronto**: sovrappone le bande di un secondo metodo sullo stesso grafico.
 
+## Capitolo 2 — Cristallografia
+Fonte: dispensa «Struttura cristallina» §§3–11 (`materiale/struttura-cristallina/dispensa.tex`, estratto in `riferimento-formule.md`). Deciso dall'utente il 2026-12-02: autore Opus avviato dalla regia, 5 sezioni, visore 3D comune in Three.js. Piano esecutivo: `incarichi/opus-18…23`.
+
+| Sezione (dispensa) | Cosa si vede | Parametri e strumenti | Formula viva |
+|---|---|---|---|
+| **Reticolo, base e reticoli di Bravais 2D** (§3, §4, §6, restrizione del §7) | Reticolo con **a**₁, **a**₂ trascinabili e riconoscimento dei 5 tipi; base aggiungibile; nido d'ape non di Bravais (intorni ruotati di 180°); coppie **a**′ = M**a** con det M | \|a₂\|/\|a₁\|, φ, M intera; strumento rotazione 360°/n (solo n = 1, 2, 3, 4, 6) | **R** = n₁**a**₁ + n₂**a**₂; Ω₂ = \|**a**₁×**a**₂\| |
+| **Celle: primitiva, convenzionale, Wigner–Seitz** (§5) | «Prova a costruire la cella» su NaCl 2D (triangolo, quadratino, rombo, 2d×2d, WS) con tassellatura per traslazione e conteggio a frazioni; WS 2D dal vivo; WS 3D di SC, FCC, BCC | forma della cella, origine; reticolo 3D | Ω = \|**a**₁·(**a**₂×**a**₃)\|; V = mΩ |
+| **Reticoli cubici ed esagonale compatto** (§7, §8, §9) | Celle SC, BCC, FCC, HCP con sfere fino al contatto, vicini, f; cella primitiva romboedrica; impilamento ABAB contro ABCABC; galleria dei 14 reticoli | R, c/a; preset Cu, Al, Fe, W, Na, Mg, Zn… | f = N·(4/3)πR³/V; c/a = √(8/3) |
+| **Reticolo + base: le strutture** (§10) | NaCl, CsCl, diamante, zincoblenda, wurtzite costruiti come reticolo + base; poliedro di coordinazione; atomi contati nella cella; «è di Bravais?», centro di inversione | reticolo, base, u; preset dalla tabella della dispensa | **r** = **R** + coordinate frazionarie della base |
+| **Direzioni e piani: indici di Miller** (§11) | Piano dalle intercette (anche ∞ e negative) con i quattro passi fino a (hkl); famiglia e d; direzioni [uvw]; cella non cubica: [hkl] non ⊥ (hkl) | intercette o (hkl); a, b, c, α, β, γ | d_hkl = a/√(h²+k²+l²) |
+
+## Capitolo 3 — Reticolo reciproco e diffrazione
+Fonte: stessa dispensa, §§12–14. Stesse decisioni del Capitolo 2; incarichi `opus-24…28`.
+
+| Sezione (dispensa) | Cosa si vede | Parametri e strumenti | Formula viva |
+|---|---|---|---|
+| **Raggi X e legge di Bragg** (§12) | Piani di lato, cammino in più DE + EF contro nλ, ordini ammessi; scansione θ:2θ; tubo a raggi X (continuo da λ_min, righe sopra la soglia K, Moseley) | θ, d, λ, n; V, anodo Cu/Mo | 2d sinθ = nλ; λ_min = hc/eV |
+| **Il reticolo reciproco** (§13) | Diretto e reciproco affiancati, **b**ᵢ dal vivo, **a**ᵢ·**b**ⱼ = 2πδᵢⱼ; onde e^{i**G**·**r**} e piani (hk), d = 2π/\|**G**\|; SC→SC, FCC→BCC, BCC→FCC in 3D; n(**r**) per gusci di **G** | **a**₁, **a**₂; (h, k) | **b**₁ = 2π(**a**₂×**a**₃)/Ω; d_hkl = 2π/\|**G**_hkl\| |
+| **Laue ed Ewald** (§13) | Costruzione di Ewald 2D (monocromatico, Laue policromatico, polveri); somma reticolare con altezza N² e larghezza 1/N; equivalenza Laue–Bragg | λ, rotazione del cristallo; K/G, N | Δ**k** = **k**′ − **k** = **G** ⇔ 2**k**·**G** + G² = 0 (con −**G**: 2**k**·**G** = G²) |
+| **Zone di Brillouin** (§13) | Bisettrici per gusci di **G**, zone colorate di area uguale, **k** su un piano di Bragg, ripiegamento; 1ª zona 3D di FCC e BCC con Γ, X, L, K, W | reticolo 2D, numero di gusci, **k** | **k**·(½**G**) = (½G)² |
+| **Fattore di struttura e diffrattogramma di polvere** (§14) | I(2θ) dal vivo con estinzioni e indicizzazione dei sin²θ; fasori fⱼe^{−i**G**·**r**ⱼ}; fattore di forma | struttura, a, λ, f_B/f_A; preset Si, Al, W, NaCl, KCl, CsCl, CsI, Mg | S_G = Σⱼ fⱼ e^{−i**G**·**r**ⱼ}; I ∝ \|S_G\|² |
+
+Collegamenti con il Capitolo 1 da mostrare: zone di Brillouin e ripiegamento ↔ «Reticolo vuoto e schemi di zona»; 1ª zona del FCC con L–Γ–X–W–K–Γ ↔ «Bande dei materiali veri»; estinzione (200) del diamante ↔ V₄ˢ = 0 del pseudopotenziale.
+
 ## Notazione (dalle dispense)
 | Grandezza | Simbolo |
 |---|---|
@@ -73,9 +97,13 @@ Preset con dati completi nelle dispense: Si e Ge (solo fattori simmetrici), GaAs
 | k·p | u_{n0}; H′_k; P parametro di Kane; E_P = 2m₀P²/ħ²; Δ separazione spin–orbita; zero delle energie = cima della valenza |
 | Pseudopotenziale | V potenziale vero; V′ repulsivo; V_ps = V + V′; ψᶠ parte liscia; stati di core ψ_c; OPW χ_k con coefficienti β_c; fattori di forma V₃ˢ, V₈ˢ, V₁₁ˢ in Ry |
 | Grafene | a₁, a₂ (diretto), b₁, b₂ (reciproco), δ_i primi vicini, a_CC, v_F |
+| Reticolo diretto (Cap. 2–3) | **a**₁, **a**₂, **a**₃; cella a, b, c, α, β, γ; 2D angolo φ; **R** = n₁**a**₁ + n₂**a**₂ + n₃**a**₃; Ω cella primitiva, V = mΩ convenzionale; coordinate frazionarie senza virgole (½½½); f frazione di impacchettamento |
+| Miller | [uvw], ⟨uvw⟩ direzioni; (hkl), {hkl} piani; d_hkl |
+| Reticolo reciproco | **b**₁, **b**₂, **b**₃ con **a**ᵢ·**b**ⱼ = 2πδᵢⱼ; **G** = ν₁**b**₁ + ν₂**b**₂ + ν₃**b**₃, **G**_hkl = h**b**₁ + k**b**₂ + l**b**₃ |
+| Diffrazione | **k**, **k**′, Δ**k** = **k**′ − **k** (anche **K**); θ dai piani, ascissa 2θ; λ; n(**r**), n_G; S_G fattore di struttura; fⱼ fattore di forma; N = h² + k² + l²; u parametro della wurtzite |
 | Unità | SI; Å ed eV nei numeri; ħ²/2m₀ = 3,80998 eV·Å²; Ry = 13,6057 eV |
 
-Simboli che si ripetono con significati diversi, da tenere separati per sezione: P (Kronig–Penney e Kane), ψ_c (onda stazionaria a coseno e stato di core), E₀ (energia al bordo; nelle slide anche gap diretto, che qui è E_g(Γ)).
+Simboli che si ripetono con significati diversi, da tenere separati per sezione: P (Kronig–Penney e Kane), ψ_c (onda stazionaria a coseno e stato di core), E₀ (energia al bordo; nelle slide anche gap diretto, che qui è E_g(Γ)). Nei Capitoli 2–3: k (indice di Miller e vettore d'onda), f (impacchettamento e fattore di forma), n (ordine di Bragg, interi nᵢ, densità n(**r**) e n_G), u (wurtzite; nei Fononi lo spostamento), Ω e V_c (stesso volume), θ (Bragg) e Θ_D (Debye). Convenzioni in conflitto nella dispensa: `materiale/struttura-cristallina/riferimento-formule.md`.
 
 Correzioni da portare dal mockup all'app: ε_k → E_k; m → m₀; E_gap → E_g; mostrare E₀; lo slider V_G oggi è il modulo, mentre nelle dispense V_G ha il suo segno (negativo per ioni attrattivi); titoli «Elettroni quasi liberi» e «Legami forti».
 
@@ -138,7 +166,9 @@ Eccezione già avvenuta: `mockup-quasi-libero.html` è stato scritto da Fable pr
 6 ter. **Capitolo Fononi** — di un compagno di corso (commit del 22–23/11): registro a più capitoli, sezione «Catena monatomica e prima zona» fatta, altre cinque annunciate. Il 23/11 il lavoro non salvato degli incarichi 12–15 è stato messo da parte da GitHub Desktop al pull e ripristinato sopra il suo (6 conflitti risolti tenendo entrambe le parti; 178 test e build verdi). Regola: commit prima di ogni pull.
 7. **Rifinitura e pacchetti** per i tre sistemi — da fare; la finestra Electron con le sezioni non è ancora stata provata.
 
-Capitoli successivi (fuori dalla prima versione): Cristallografia, Reticolo reciproco e diffrazione, Fononi, Semiconduttori.
+8. **Cristallografia e Reticolo reciproco** — avviati il 2026-12-02 (piano approvato dall'utente). Fase 0 fatta dalla regia: pull del capitolo Trasporto, dispensa in `materiale/struttura-cristallina/` con `riferimento-formule.md`, tabelle dei Capitoli 2 e 3. Fase 1 (incarico 18, fondamenta: `physics/lattice.ts`, `structures.ts`, `diffraction.ts`, `CrystalViewer3D`, `LatticeView2D`, `viz/plot.ts`, `GuidePanel`, registro e home); Fase 2 in due filoni paralleli (C1–C5 incarichi 19–23, R1–R5 incarichi 24–28). Cadenza dei revisori ridotta per la scadenza: `critico-grafico` e `studente` per sezione, tutti e quattro a fine capitolo. Non si toccano `tight-binding-2d`, `real-bands`, `pseudopotential`, `Surface3D` (incarichi 15 e 17 in sospeso), Fononi e Trasporto. Se il tempo stringe si taglia, in ordine: tubo a raggi X, galleria dei 14 reticoli, n(**r**) di Fourier, 1ª zona 3D, WS 3D, modalità Laue e polveri.
+
+Capitoli successivi (fuori dalla prima versione): Semiconduttori. Il capitolo Fononi è di un compagno di corso (`piano-fononi.md`), il capitolo Modelli di trasporto di un altro (`piano-trasporto.md`).
 
 ## Verifica
 - **Fisica** (test automatici su `physics/`): V→0 riproduce il reticolo vuoto; gap quasi liberi = 2|V_G|; Kronig–Penney con P→0 dà l'elettrone libero e con P→∞ dà αa = nπ; larghezza di banda dei legami forti 4t (1D) e 8t (quadrato); m* al fondo banda = ħ²/(2ta²); grafene ±3t in Γ, ±t in M, 0 in K.

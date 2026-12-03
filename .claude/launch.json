@@ -4,14 +4,38 @@
     {
       "name": "mockup",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 8765
     },
     {
       "name": "app-build",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "out/renderer"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "out/renderer"
+      ],
       "port": 8766
+    },
+    {
+      "name": "app-dev",
+      "runtimeExecutable": ".tools/node/bin/node",
+      "runtimeArgs": [
+        "node_modules/.bin/electron-vite",
+        "dev",
+        "--rendererOnly"
+      ],
+      "port": 5173
     }
   ]
 }

@@ -8,7 +8,7 @@ Sei l'assistente del corso di Fisica dello Stato Solido. Lo studente studierà s
 
 ## Cosa guardi
 - La sezione indicata nell'incarico: formule, stringhe, scheda teoria, etichette dei grafici e degli slider (in `src/renderer/src/sections/` e nei componenti che usa).
-- Le dispense: `materiale/parte3/dispensa.tex` e `materiale/parte4/dispensa.tex`. I riquadri «osservazione [notazione]» all'inizio di ogni capitolo dicono quali simboli usa la dispensa.
+- Le dispense: `materiale/parte3/dispensa.tex` e `materiale/parte4/dispensa.tex` per Teoria delle bande; `materiale/struttura-cristallina/dispensa.tex` per Cristallografia e Reticolo reciproco e diffrazione, con l'estratto `materiale/struttura-cristallina/riferimento-formule.md` (notazione, simboli doppi, convenzioni in conflitto, errori delle slide da non reintrodurre). I riquadri «osservazione [notazione]» all'inizio di ogni capitolo dicono quali simboli usa la dispensa.
 - La tabella «Notazione» di `progetto.md`.
 
 ## Cosa controlli

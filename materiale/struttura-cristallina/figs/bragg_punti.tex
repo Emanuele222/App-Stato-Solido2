@@ -1,0 +1,26 @@
+\begin{tikzpicture}[font=\small]
+\draw[black!25] (-2.2,0) -- (5.4,0);
+\shade[ball color=atomB] (-2.4,0) circle (0.11);
+\shade[ball color=atomB] (0,0) circle (0.11);
+\shade[ball color=atomB] (2.4,0) circle (0.11);
+\shade[ball color=atomB] (4.8,0) circle (0.11);
+\draw[vB, thick] (-2.119,1.127) -- (0,0);
+\draw[vB, thick, -{Stealth}] (0,0) -- (3.179,1.69);
+\draw[vA, thick] (-1.59,2.122) -- (2.4,0);
+\draw[vA, thick, -{Stealth}] (2.4,0) -- (3.708,0.695);
+\draw[black!60, densely dashed] (0,0) -- (0.529,0.995);
+\draw[black!60, densely dashed] (2.4,0) -- (1.871,0.995);
+\draw[boxwarn, line width=2.2pt] (0.529,0.995) -- (2.4,0);
+\draw[boxwarn, line width=2.2pt] (0,0) -- (1.871,0.995);
+\draw[black!60] (0.388,1.07) -- (0.313,0.929) -- (0.454,0.854);
+\draw[black!60] (1.73,0.92) -- (1.805,0.778) -- (1.946,0.854);
+\node[font=\scriptsize, above left=0pt] at (0.529,0.995) {$D$};
+\node[font=\scriptsize, above right=0pt] at (1.871,0.995) {$C$};
+\node[font=\scriptsize, below=3pt] at (0,0) {$A$};
+\node[font=\scriptsize, below=3pt] at (2.4,0) {$B$};
+\draw[black!70] (-0.6,0) arc (180:152:0.6);
+\node[font=\scriptsize] at (-0.85,0.17) {$\theta$};
+\draw[black!70] (0.6,0) arc (0:28:0.6);
+\node[font=\scriptsize] at (0.86,0.18) {$\theta$};
+\node[font=\scriptsize, text=boxwarn!90!black, fill=white, inner sep=1pt] at (1.4,-0.95) {$AC=DB=AB\cos\theta$};
+\end{tikzpicture}

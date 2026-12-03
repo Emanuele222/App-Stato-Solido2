@@ -1,0 +1,23 @@
+\begin{tikzpicture}[font=\small]
+\draw[black!35] (-0.6,0) -- (6.4,0);
+\draw[->, black!60] (6.0,0) -- (6.6,0) node[right, font=\scriptsize] {$\va$};
+\shade[ball color=atomB] (0,0) circle (0.09);
+\shade[ball color=atomB] (0.95,0) circle (0.09);
+\shade[ball color=atomB] (1.9,0) circle (0.09);
+\shade[ball color=atomB] (2.85,0) circle (0.09);
+\shade[ball color=atomB] (3.8,0) circle (0.09);
+\shade[ball color=atomB] (4.75,0) circle (0.09);
+\draw[vec, vA] (0.344,-1.09) -- (1.818,-0.057);
+\node[font=\scriptsize, text=vA, below right=-1pt] at (1.122,-0.545) {$\mathbf k_0$};
+\draw[black!70] (1.35,0) arc (180:215:0.55);
+\node[font=\scriptsize] at (1.1,-0.2) {$\varphi$};
+\fill[vB!10] (1.9,0) -- (3.119,1.951) arc (90:-90:0.624 and 1.951) -- cycle;
+\draw[vB!70, densely dashed] (3.119,-1.951) arc (-90:-270:0.624 and 1.951);
+\draw[vB!80] (3.119,1.951) arc (90:-90:0.624 and 1.951);
+\draw[vec, vB] (1.9,0) -- (3.119,1.951) node[above, font=\scriptsize] {$\mathbf k$};
+\draw[vB!80] (1.9,0) -- (3.119,-1.951);
+\draw[vB!60, densely dotted] (1.9,0) -- (3.606,0.878);
+\draw[black!70] (2.5,0) arc (0:58:0.6);
+\node[font=\scriptsize] at (2.52,0.42) {$\psi$};
+\node[font=\scriptsize, text=vB!85!black, align=left, anchor=west] at (4.197,-0.45) {cono delle direzioni\\con $a(\cos\psi-\cos\varphi)=h\lambda$};
+\end{tikzpicture}

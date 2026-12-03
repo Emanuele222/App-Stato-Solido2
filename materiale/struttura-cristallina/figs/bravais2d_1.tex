@@ -1,0 +1,21 @@
+\begin{tikzpicture}
+\draw[black!35, rounded corners=3pt] (0,0) rectangle (4,2.7);
+\filldraw[cellprim] (1.05,0.55) -- (2,0.55) -- (2.36,1.33) -- (1.41,1.33) -- cycle;
+\fill[black!80] (0.46,1.33) circle (0.055);
+\fill[black!80] (0.82,2.11) circle (0.055);
+\fill[black!80] (1.05,0.55) circle (0.055);
+\fill[black!80] (1.41,1.33) circle (0.055);
+\fill[black!80] (1.77,2.11) circle (0.055);
+\fill[black!80] (2,0.55) circle (0.055);
+\fill[black!80] (2.36,1.33) circle (0.055);
+\fill[black!80] (2.72,2.11) circle (0.055);
+\fill[black!80] (2.95,0.55) circle (0.055);
+\fill[black!80] (3.31,1.33) circle (0.055);
+\fill[black!80] (3.67,2.11) circle (0.055);
+\draw[black!70] (1.31,0.55) arc (0:65.225:0.26);
+\node[font=\scriptsize] at (1.429,0.793) {$\varphi$};
+\draw[vec, vA] (1.05,0.55) -- (2,0.55) node[right=-1pt, font=\scriptsize] {$\mathbf a_1$};
+\draw[vec, vB] (1.05,0.55) -- (1.41,1.33) node[above left=-1pt, font=\scriptsize] {$\mathbf a_2$};
+\node[font=\small\bfseries, anchor=north] at (2,-0.08) {1. Obliquo};
+\node[font=\scriptsize, anchor=north] at (2,-0.5) {$|\mathbf a_1|\neq|\mathbf a_2|,\ \varphi\neq 90^\circ$};
+\end{tikzpicture}

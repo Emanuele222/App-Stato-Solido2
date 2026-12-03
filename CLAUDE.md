@@ -13,7 +13,7 @@ App desktop con simulazioni interattive di fisica dello stato solido per student
 - Chi scrive codice non modifica `progetto.md`, `materiale/`, `.claude/agents/`, `mockup-quasi-libero.html`.
 
 ## Fonti
-- **Fisica, notazione, numeri**: le dispense `materiale/parte3/dispensa.tex` e `materiale/parte4/dispensa.tex`. In caso di dubbio vale la dispensa, non la memoria. Cita la sezione da cui prendi una formula.
+- **Fisica, notazione, numeri**: le dispense `materiale/parte3/dispensa.tex` e `materiale/parte4/dispensa.tex` (Teoria delle bande) e `materiale/struttura-cristallina/dispensa.tex` (Cristallografia e Reticolo reciproco e diffrazione; estratto con notazione, numeri di riferimento e convenzioni in conflitto in `materiale/struttura-cristallina/riferimento-formule.md`). In caso di dubbio vale la dispensa, non la memoria. Cita la sezione o la riga da cui prendi una formula.
 - `materiale/` è in sola lettura. Gli script Python lì dentro sono riferimento: non eseguirli e non modificarli.
 - **Stile visivo**: `mockup-quasi-libero.html`. Vale per aspetto e interazione; la sua notazione è superata (vedi «Notazione» in `progetto.md`).
 

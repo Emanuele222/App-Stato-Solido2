@@ -4,8 +4,8 @@
  * Mostra in alto il nome dell'app e una riga di presentazione, e sotto
  * la griglia regolare e centrata dei 5 macro-capitoli del corso nell'ordine:
  * 1. Teoria delle bande (attivo)
- * 2. Cristallografia (in arrivo)
- * 3. Reticolo reciproco e diffrazione (in arrivo)
+ * 2. Cristallografia (attivo)
+ * 3. Reticolo reciproco e diffrazione (attivo)
  * 4. Fononi (attivo)
  * 5. Semiconduttori (in arrivo)
  * 6. Modelli di trasporto (attivo)
@@ -18,10 +18,13 @@ import {
   getPhononPreviewCurves,
   getPhononRestingCurves,
   getPreviewCurves,
+  getReciprocalPreviewCurves,
+  getReciprocalRestingCurves,
   getRestingCurves,
   getTransportPreviewCurves,
   getTransportRestingCurves
 } from './curves'
+import { getCrystallographyPreview, getCrystallographyResting } from './crystalPreviews'
 import { homeStrings } from './strings'
 import { UpcomingChapterCard } from './UpcomingChapterCard'
 import './home.css'
@@ -42,6 +45,16 @@ export function HomeScreen({ onSelectSection }: HomeScreenProps): JSX.Element {
     available: s.component !== null
   }))
   const transportSections = SECTIONS.filter((s) => s.chapterId === 'transport').map((s) => ({
+    id: s.id,
+    title: s.title,
+    available: s.component !== null
+  }))
+  const crystalSections = SECTIONS.filter((s) => s.chapterId === 'crystallography').map((s) => ({
+    id: s.id,
+    title: s.title,
+    available: s.component !== null
+  }))
+  const reciprocalSections = SECTIONS.filter((s) => s.chapterId === 'reciprocal-diffraction').map((s) => ({
     id: s.id,
     title: s.title,
     available: s.component !== null
@@ -69,21 +82,29 @@ export function HomeScreen({ onSelectSection }: HomeScreenProps): JSX.Element {
             />
           </div>
 
-          {/* 2. Cristallografia (in arrivo) */}
+          {/* 2. Cristallografia (attivo, incarico 18): miniature disegnate a mano, una per sezione */}
           <div role="listitem" className="home-grid-item">
-            <UpcomingChapterCard
-              id="crystallography"
-              title={shellStrings.upcoming[0]}
-              sketchKind="crystallography"
+            <ActiveChapterCard
+              title={shellStrings.chapters.crystallography}
+              sectionsCount={homeStrings.sectionsCountFor(crystalSections.length)}
+              sections={crystalSections}
+              onSelect={onSelectSection}
+              getResting={getCrystallographyResting}
+              getPreview={getCrystallographyPreview}
+              accentQuantity="a"
             />
           </div>
 
-          {/* 3. Reticolo reciproco e diffrazione (in arrivo) */}
+          {/* 3. Reticolo reciproco e diffrazione (attivo, incarico 18): diffrattogramma del Si e curve */}
           <div role="listitem" className="home-grid-item">
-            <UpcomingChapterCard
-              id="reciprocal-diffraction"
-              title={shellStrings.upcoming[1]}
-              sketchKind="reciprocal-diffraction"
+            <ActiveChapterCard
+              title={shellStrings.chapters.reciprocal}
+              sectionsCount={homeStrings.sectionsCountFor(reciprocalSections.length)}
+              sections={reciprocalSections}
+              onSelect={onSelectSection}
+              getResting={getReciprocalRestingCurves}
+              getPreview={getReciprocalPreviewCurves}
+              accentQuantity="k"
             />
           </div>
 
@@ -104,7 +125,7 @@ export function HomeScreen({ onSelectSection }: HomeScreenProps): JSX.Element {
           <div role="listitem" className="home-grid-item">
             <UpcomingChapterCard
               id="semiconductors"
-              title={shellStrings.upcoming[2]}
+              title={shellStrings.upcoming[0]}
               sketchKind="semiconductors"
             />
           </div>

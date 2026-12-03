@@ -1,0 +1,137 @@
+/* Stili della sezione «Reticolo, base e reticoli di Bravais 2D»: solo variabili del tema, nessun colore scritto a mano. */
+
+/* una sola vista alla volta: occupa tutta l'altezza della scena */
+.stage:has(.bravais-stage) .scene {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-height: 740px) {
+  .stage:has(.bravais-stage) .scene {
+    grid-template-rows: minmax(300px, 1fr);
+  }
+}
+
+.bravais-stage {
+  position: absolute;
+  inset: 0;
+  min-height: 240px;
+}
+
+/* tipo di reticolo: testo neutro, mai nel colore di una grandezza */
+.bravais-chip {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(62%, 340px);
+  padding: 5px 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  pointer-events: none;
+}
+
+.bravais-chip-kind {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.bravais-chip-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* spia degli strumenti */
+.bravais-lamp {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.bravais-lamp-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--dim);
+}
+
+.bravais-lamp.is-on {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.bravais-lamp.is-on .bravais-lamp-dot {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+/* barra degli strumenti: le due viste come un gruppo */
+.bravais-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+}
+
+/* parametri: base e matrice M */
+.bravais-basis,
+.bravais-pair {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.bravais-pair .preset {
+  flex: 0 1 auto;
+}
+
+.bravais-matrix {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bravais-matrix-label {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.bravais-matrix-grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 10px;
+  padding: 2px 8px;
+  border-left: 1.5px solid var(--muted);
+  border-right: 1.5px solid var(--muted);
+  border-radius: 4px;
+}
+
+.bravais-matrix-grid .stepper {
+  gap: 4px;
+  padding: 1px 2px;
+}
+
+.bravais-formula-panel .values {
+  grid-template-columns: minmax(64px, 84px) minmax(0, 1fr);
+}
+
+.bravais-formula-panel .values .note {
+  display: block;
+}

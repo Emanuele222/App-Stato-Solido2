@@ -58,6 +58,11 @@ export interface MethodPreviewData {
   readonly bandColors?: readonly string[]
   /** Colore predefinito delle curve del capitolo. */
   readonly defaultColor?: string
+  /**
+   * Disegno libero facoltativo (incarico 18, miniature di «Cristallografia»): se c'è,
+   * BandPreviewCanvas chiama questo al posto delle curve, con l'opacità già impostata.
+   */
+  readonly draw?: (ctx: CanvasRenderingContext2D, size: { readonly w: number; readonly h: number }) => void
 }
 
 /** Struttura normalizzata a partire da una BandStructure */
@@ -660,4 +665,236 @@ let cachedTransportPreview: readonly MethodPreviewData[] | null = null
 export function getTransportPreviewCurves(): readonly MethodPreviewData[] {
   if (!cachedTransportPreview) cachedTransportPreview = computeTransportPreviewCurves()
   return cachedTransportPreview
+}
+
+// ─── Capitolo «Reticolo reciproco e diffrazione» (incarico 18) ──────────────
+
+// Import nel blocco del capitolo per lasciare intatte le righe precedenti del file.
+import {
+  ANODES,
+  POWDER_PRESETS,
+  characteristicLinesPresent,
+  latticeSum1D,
+  powderPattern,
+  powderPresetStructure,
+  xrayTubeMinWavelength,
+  type PowderPeak
+} from '../physics'
+
+/** Picco della polvere del Si per le miniature e il laboratorio (stato come PeakState di viz/plot.ts). */
+export interface SiPowderPeak {
+  readonly id: string
+  /** Famiglie coincidenti unite da «/» (es. 511/333); «β» per le righe Kβ. */
+  readonly label: string
+  /** N = h² + k² + l². */
+  readonly N: number
+  readonly twoThetaDeg: number
+  readonly state: 'observed' | 'weak' | 'extinct' | 'kbeta'
+  /** |S_G|²·molteplicità (f = 1, senza fattore di forma), × 20/100 per le Kβ. */
+  readonly intensity: number
+}
+
+const hklLabel = (p: PowderPeak): string => p.families.map((f) => f.hkl.map((x) => Math.abs(x)).join('')).join('/')
+
+/**
+ * Si in polvere con Cu Kα1 (preset `Si` di diffraction.ts: diamante, a = 5,431 Å; r. 2876–2890):
+ * tutti i riflessi permessi dal FCC, con quelli cancellati dalla base (200, 222, 420, 600/442,
+ * 622) come estinti. Come nella figura `si_polvere`, delle righe Kβ si mostrano solo le prime
+ * due (111β e 220β), con il peso 20/100 della tabella r. 1528–1540.
+ */
+export function siPowderPeaks(): readonly SiPowderPeak[] {
+  const preset = POWDER_PRESETS.find((p) => p.id === 'Si')
+  if (!preset) throw new Error('preset Si mancante in diffraction.ts')
+  const si = powderPresetStructure(preset)
+  const cu = ANODES.Cu.lines
+  const kAlpha1 = cu.find((l) => l.id === 'Ka1')
+  const kBeta = cu.find((l) => l.id === 'Kb')
+  if (!kAlpha1 || !kBeta) throw new Error('righe del Cu mancanti in diffraction.ts')
+  const deg = (rad: number): number => (rad * 180) / Math.PI
+  const out: SiPowderPeak[] = powderPattern(si, { lambda: kAlpha1.lambda }).map((p) => {
+    const label = hklLabel(p)
+    return { id: label, label, N: p.n ?? 0, twoThetaDeg: deg(p.twoTheta), state: p.status, intensity: p.intensity }
+  })
+  const betaWeight = kBeta.relativeIntensity / kAlpha1.relativeIntensity
+  for (const p of powderPattern(si, { lambda: kBeta.lambda, include: 'observed' }).slice(0, 2)) {
+    const label = hklLabel(p)
+    out.push({ id: label + 'b', label: label + 'β', N: p.n ?? 0, twoThetaDeg: deg(p.twoTheta), state: 'kbeta', intensity: p.intensity * betaWeight })
+  }
+  return out
+}
+
+/** Diffrattogramma come curva: somma di gaussiane strette (σ in gradi) sui picchi osservati e Kβ. */
+function powderCurve(peaks: readonly SiPowderPeak[], x0: number, x1: number, n: number, sigma: number): Float64Array {
+  const max = Math.max(...peaks.map((p) => p.intensity))
+  const out = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((x1 - x0) * i) / (n - 1)
+    let y = 0
+    for (const p of peaks) {
+      if (p.state === 'extinct' || p.intensity <= 0) continue
+      const d = (x - p.twoThetaDeg) / sigma
+      if (Math.abs(d) < 6) y += (p.intensity / max) * Math.exp(-0.5 * d * d)
+    }
+    out[i] = y
+  }
+  return out
+}
+
+/** Miniatura a riposo: diffrattogramma del Si con Cu Kα1 (e le due righe Kβ). */
+export function computeReciprocalRestingCurves(): MethodPreviewData {
+  const N = 721
+  const x0 = 20
+  const x1 = 165
+  const peaks = siPowderPeaks()
+  const frac = (deg: number): number => (deg - x0) / (x1 - x0)
+  return {
+    id: 'reciprocal-resting',
+    title: 'Reticolo reciproco e diffrazione',
+    subtitle: 'Diffrattogramma di polvere del Si (Cu Kα₁)',
+    bands: [powderCurve(peaks, x0, x1, N, 0.45)],
+    kNormalized: makeLinearAxis(N),
+    eMin: -0.04,
+    eMax: 1.08,
+    kLabels: [
+      { frac: frac(28.44), label: '111' },
+      { frac: frac(94.95), label: '511' },
+      { frac: frac(158.63), label: '444' }
+    ],
+    bandColors: [QUANTITIES.SG.color],
+    defaultColor: QUANTITIES.SG.color
+  }
+}
+
+let cachedReciprocalResting: MethodPreviewData | null = null
+
+export function getReciprocalRestingCurves(): MethodPreviewData {
+  if (!cachedReciprocalResting) cachedReciprocalResting = computeReciprocalRestingCurves()
+  return cachedReciprocalResting
+}
+
+/** Le cinque anteprime del capitolo, una per sezione, nell'ordine del registro. */
+export function computeReciprocalPreviewCurves(): readonly MethodPreviewData[] {
+  const N = 241
+  const axis = makeLinearAxis(N)
+  // 1. Bragg: spettro del tubo al Cu a 30 kV. Continuo da λ_min = hc/eV = 0,413 Å (E19) con la
+  //    forma di Kramers (λ/λ_min − 1)/λ² (solo indicativa: la dispensa non dà la forma del continuo),
+  //    righe Kα1 e Kβ (ANODES.Cu, pesi 100 : 20) solo sopra la soglia K (characteristicLinesPresent).
+  //    La Kα2 (1,54439 Å) cadrebbe sulla Kα1 a questa risoluzione e non si disegna.
+  const tubeKV = 30
+  const lMin = xrayTubeMinWavelength(tubeKV)
+  const cuKa1 = ANODES.Cu.lines.find((l) => l.id === 'Ka1')!
+  const cuKb = ANODES.Cu.lines.find((l) => l.id === 'Kb')!
+  const linesOn = characteristicLinesPresent('Cu', tubeKV) !== false
+  const lineHeight = (l: { relativeIntensity: number }): number => (linesOn ? (0.75 * l.relativeIntensity) / cuKa1.relativeIntensity : 0)
+  const lA = 0.4
+  const lB = 1.8
+  const continuum = (l: number): number => (l <= lMin ? 0 : (l / lMin - 1) / (l * l))
+  let cMax = 0
+  for (let i = 0; i < N; i++) cMax = Math.max(cMax, continuum(lA + ((lB - lA) * i) / (N - 1)))
+  const line = (l: number, l0: number, h: number): number => h * Math.exp(-0.5 * ((l - l0) / 0.008) ** 2)
+  const s1: MethodPreviewData = {
+    id: 'recip-bragg',
+    title: 'Raggi X e legge di Bragg',
+    subtitle: 'Spettro del tubo al Cu: continuo da λ_min e righe K',
+    bands: [
+      sampleCurve(N, (u) => {
+        const l = lA + (lB - lA) * u
+        return (0.35 * continuum(l)) / cMax + line(l, cuKa1.lambda, lineHeight(cuKa1)) + line(l, cuKb.lambda, lineHeight(cuKb))
+      })
+    ],
+    kNormalized: axis,
+    eMin: -0.05,
+    eMax: 1.1,
+    kLabels: [
+      { frac: (lMin - lA) / (lB - lA), label: 'λ_{min}' },
+      { frac: (cuKb.lambda - lA) / (lB - lA), label: 'K_β' },
+      { frac: (cuKa1.lambda - lA) / (lB - lA), label: 'K_α' }
+    ],
+    bandColors: [QUANTITIES.lambda.color],
+    defaultColor: QUANTITIES.lambda.color
+  }
+  // 2. Reticolo reciproco: un'onda e^{iGx} (parte reale) e la densità n(x) = Σ n_G e^{iGx} su tre celle
+  const s2: MethodPreviewData = {
+    id: 'recip-lattice',
+    title: 'Il reticolo reciproco',
+    subtitle: 'n(x) come somma di onde e^{iGx}, G = 2πn/a',
+    bands: [
+      sampleCurve(N, (u) => 0.5 + 0.22 * Math.cos(2 * Math.PI * 3 * u)),
+      sampleCurve(N, (u) => {
+        const x = 2 * Math.PI * 3 * u
+        return 0.5 + 0.22 * Math.cos(x) + 0.16 * Math.cos(2 * x) + 0.1 * Math.cos(3 * x)
+      })
+    ],
+    kNormalized: axis,
+    eMin: 0,
+    eMax: 1.05,
+    kLabels: [
+      { frac: 0, label: '0' },
+      { frac: 1 / 3, label: 'a' },
+      { frac: 2 / 3, label: '2a' },
+      { frac: 1, label: '3a' }
+    ],
+    bandColors: [DERIVED_TONES.reciprocal.color, QUANTITIES.n.color],
+    defaultColor: QUANTITIES.n.color
+  }
+  // 3. Laue ed Ewald: somma reticolare sin²(NKa/2)/sin²(Ka/2)/N² per N = 10 e N = 4 (r. 2152)
+  //    (latticeSum1D di diffraction.ts, normalizzata a 1 al picco)
+  const latticeSum = (Ka: number, n: number): number => latticeSum1D(n, Ka) / (n * n)
+  const s3: MethodPreviewData = {
+    id: 'recip-ewald',
+    title: 'Laue ed Ewald',
+    subtitle: 'Somma reticolare: picchi alti N² e larghi 1/N in K = G',
+    bands: [
+      sampleCurve(N, (u) => latticeSum(2 * Math.PI * (2.4 * u - 0.2), 4)),
+      sampleCurve(N, (u) => latticeSum(2 * Math.PI * (2.4 * u - 0.2), 10))
+    ],
+    kNormalized: axis,
+    eMin: -0.05,
+    eMax: 1.1,
+    kLabels: [
+      { frac: 0.2 / 2.4, label: '0' },
+      { frac: 1.2 / 2.4, label: 'G' },
+      { frac: 2.2 / 2.4, label: '2G' }
+    ],
+    bandColors: [DERIVED_TONES.kPrime.color, QUANTITIES.k.color],
+    defaultColor: QUANTITIES.k.color
+  }
+  // 4. Zone di Brillouin: la parabola libera ripiegata nella prima zona, k → k − G (r. 2332)
+  const folded = (u: number, band: number): number => {
+    const k = u - 0.5 // in unità di 2π/a, prima zona [−½, ½]
+    const es = [-2, -1, 0, 1, 2].map((g) => (k + g) ** 2).sort((x, y) => x - y)
+    return es[band]
+  }
+  const s4: MethodPreviewData = {
+    id: 'recip-brillouin',
+    title: 'Zone di Brillouin',
+    subtitle: 'k → k − G: la parabola libera ripiegata nella prima zona',
+    bands: [0, 1, 2].map((b) => sampleCurve(N, (u) => folded(u, b))),
+    kNormalized: axis,
+    eMin: -0.15,
+    eMax: 2.4,
+    kLabels: [
+      { frac: 0, label: '−π/a' },
+      { frac: 0.5, label: '0' },
+      { frac: 1, label: 'π/a' }
+    ],
+    bandColors: [DERIVED_TONES.reciprocal.color, DERIVED_TONES.reciprocal.color, DERIVED_TONES.reciprocal.color],
+    defaultColor: DERIVED_TONES.reciprocal.color
+  }
+  // 5. Fattore di struttura: il diffrattogramma del Si (come a riposo, con le estinzioni 200, 222…)
+  const rest = computeReciprocalRestingCurves()
+  const s5: MethodPreviewData = {
+    ...rest,
+    id: 'recip-structure-factor',
+    title: 'Fattore di struttura e polvere',
+    subtitle: 'Si: 200 e 222 estinti, 511 e 333 coincidono'
+  }
+  return [s1, s2, s3, s4, s5]
+}
+
+let cachedReciprocalPreview: readonly MethodPreviewData[] | null = null
+
+export function getReciprocalPreviewCurves(): readonly MethodPreviewData[] {
+  if (!cachedReciprocalPreview) cachedReciprocalPreview = computeReciprocalPreviewCurves()
+  return cachedReciprocalPreview
 }

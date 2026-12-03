@@ -90,3 +90,17 @@ export const ME_KG = 9.1093837015e-31
 
 /** Raggio di Bohr a₀ in m (CODATA 2018). */
 export const BOHR_RADIUS_M = 5.29177210903e-11
+
+// --- Raggi X e sonde (capitoli «Cristallografia» e «Reticolo reciproco», CODATA 2018) ---
+
+/**
+ * hc in keV·Å (CODATA 2018: 12,398 419 84…). La dispensa «Struttura cristallina»
+ * arrotonda a 12,4 (r. 1410, 1472): λ[Å] ≃ 12,4/E[keV] e λ_min[Å] ≃ 12,4/V[kV].
+ */
+export const HC_KEV_ANG = 12.39842
+
+/** Costante di Planck h in J·s (valore esatto SI; = 2π·ħ). */
+export const PLANCK_J_S = 6.62607015e-34
+
+/** Massa del neutrone m_n in kg (CODATA 2018). */
+export const NEUTRON_MASS_KG = 1.67492749804e-27

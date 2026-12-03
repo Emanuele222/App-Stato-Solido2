@@ -1,0 +1,23 @@
+\begin{tikzpicture}[font=\small]
+\draw[accent!70, thick] (-2.3,0) circle (2.3);
+\draw[boxkey, thick, densely dashed] (0,0) circle (1.55);
+\draw[vec, vB] (-2.3,0) -- (-0.522,1.459);
+\draw[vB!50, densely dotted] (-0.522,1.459) -- (0.278,2.116);
+\draw[vec, vC] (0,0) -- (-0.522,1.459);
+\fill[boxwarn] (-0.522,1.459) circle (0.06);
+\draw[vec, vB] (-2.3,0) -- (-0.522,-1.459);
+\draw[vB!50, densely dotted] (-0.522,-1.459) -- (0.278,-2.116);
+\draw[vec, vC] (0,0) -- (-0.522,-1.459);
+\fill[boxwarn] (-0.522,-1.459) circle (0.06);
+\draw[vec, vA] (-2.3,0) -- (-0.08,0) node[pos=0.55, below, font=\scriptsize] {$\mathbf k$};
+\draw[->, black!50] (-5.4,0) -- (-4.5,0) node[pos=0.3, above, font=\scriptsize] {fascio};
+\fill[accent] (-2.3,0) circle (0.06);
+\fill[black] (0,0) circle (0.06) node[right=1pt, font=\scriptsize] {$O$};
+\draw[black!70] (-1.4,0) arc (0:39.383:0.9);
+\node[font=\scriptsize] at (-1.15,0.28) {$2\theta$};
+\node[font=\scriptsize, text=vB, above left=-1pt] at (-1.411,0.73) {$\mathbf k'$};
+\node[font=\scriptsize, text=vC!85!black, right=1pt] at (-0.287,0.803) {$\mathbf G$};
+\node[font=\scriptsize, text=accent, anchor=south] at (-2.3,2.35) {sfera di Ewald, raggio $k=2\pi/\lambda$};
+\node[font=\scriptsize, text=boxkey!80!black, anchor=west] at (1.116,-1.472) {sfera di raggio $|\mathbf G|=2\pi/d_{hkl}$};
+\node[font=\scriptsize, text=boxwarn!90!black, anchor=west, align=left] at (0.25,1.909) {intersezione:\\un cerchio $\Rightarrow$ cono $2\theta$};
+\end{tikzpicture}

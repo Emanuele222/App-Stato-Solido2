@@ -1,0 +1,15 @@
+\begin{tikzpicture}[font=\small]
+\draw[black!18, line width=2.5pt] (-0.4,-1.06) -- (3.9,-1.06);
+\draw[black!18, line width=2.5pt] (-0.4,0) -- (3.9,0);
+\draw[black!18, line width=2.5pt] (-0.4,1.06) -- (3.9,1.06);
+\node[font=\scriptsize, text=black!50, anchor=west] at (3.95,1.06) {piani $(hkl)$};
+\draw[black!45, densely dashed] (0,0) -- (2.875,0);
+\draw[vec, vA] (0,0) -- (2.375,-1.058) node[midway, below left=-1pt, font=\scriptsize] {$\mathbf k$};
+\draw[vec, vB] (0,0) -- (2.375,1.058) node[midway, above left=-1pt, font=\scriptsize] {$\mathbf k'$};
+\draw[vec, vC, line width=1.3pt] (2.375,-1.058) -- (2.375,1.058) node[midway, right=2pt, font=\scriptsize, align=left] {$\mathbf G=\mathbf k'-\mathbf k$\\$|\mathbf G|=2k\sin\theta$};
+\draw[black!70] (0.75,0) arc (0:24:0.75);
+\node[font=\scriptsize] at (1.0,0.17) {$\theta$};
+\draw[black!70] (0.75,0) arc (0:-24:0.75);
+\node[font=\scriptsize] at (1.0,-0.17) {$\theta$};
+\fill (0,0) circle (0.05);
+\end{tikzpicture}

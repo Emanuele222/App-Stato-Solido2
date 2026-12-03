@@ -1,0 +1,104 @@
+/* Stili locali della sezione «Il reticolo reciproco»: solo token del tema, nessun colore esadecimale. */
+
+/* la scena occupa tutta la griglia della .scene: due viste affiancate (diretto | reciproco) o il 3D */
+.rl-scene {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
+}
+
+.rl-scene.is-cubic {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage:has(.rl-scene) .scene {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-height: 740px) {
+  .stage:has(.rl-scene) .scene {
+    grid-template-rows: minmax(470px, 1fr);
+  }
+}
+
+.rl-scene .view + .view {
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}
+
+.rl-scene .view-body {
+  min-height: 240px;
+}
+
+/* riquadro di controllo aᵢ·bⱼ = 2πδᵢⱼ in basso nel reciproco */
+.rl-check {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 9px 6px;
+  font-size: 12px;
+  color: var(--text-soft);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rl-check .katex {
+  font-size: 1em;
+}
+
+.rl-check-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+/* barra: gruppi di interruttori */
+.rl-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rl-seg-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rl-hk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.rl-hk .stepper-label {
+  color: var(--q);
+  font-style: italic;
+}
+
+.rl-note {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.rl-formula-panel .values {
+  grid-template-columns: minmax(62px, auto) minmax(0, 1fr);
+}
+
+.rl-line {
+  display: block;
+}
+
+.rl-note-small {
+  font-size: 11.5px;
+}

@@ -1,0 +1,488 @@
+/* Stili della sezione «Reticoli cubici ed esagonale compatto»: solo variabili del tema, zero hex. */
+
+/* una sola vista attiva alla volta: occupa tutta l'altezza della scena */
+.stage:has(.cubic-stage) .scene,
+.stage:has(.stack-grid) .scene {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-height: 740px) {
+  .stage:has(.cubic-stage) .scene {
+    grid-template-rows: minmax(290px, 1fr);
+  }
+
+  .stage:has(.stack-grid) .scene {
+    grid-template-rows: minmax(300px, auto);
+  }
+}
+
+.cubic-stage {
+  position: absolute;
+  inset: 0;
+  min-height: 250px;
+}
+
+/* barra strumenti */
+.cubic-seg {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.cubic-seg.has-tools {
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+}
+
+/* overlay in alto a sinistra e destra */
+.cubic-chip {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: calc(100% - 175px);
+  padding: 5px 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cubic-chip-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cubic-chip-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.cubic-status {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 5px 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cubic-status.is-contact {
+  border-color: var(--q-rAtom);
+}
+
+.cubic-status-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* parametri sotto la scena */
+.stage:has(.cubic-params-wrap) .params,
+.stage:has(.bravais14-box) .params {
+  padding: 8px 14px 10px;
+}
+
+.cubic-params-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cubic-struct-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.cubic-struct-row .preset {
+  flex: 1 1 220px;
+  padding: 2px 4px;
+}
+
+.cubic-struct-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cubic-sliders-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 12px;
+}
+
+.cubic-sliders-row .param {
+  flex: 1 1 200px;
+  max-width: 310px;
+}
+
+.cubic-a-symbolic {
+  flex: 1 1 210px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.cubic-ca-wrap {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cubic-ca-stack {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.cubic-ca-wrap .param {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: none;
+}
+
+.cubic-fcc-ca-note {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 8px;
+}
+
+.cubic-ca-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 8px;
+}
+
+.cubic-ca-mark {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 1px 7px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cubic-ca-mark:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.cubic-ca-mark.is-ideal {
+  border-color: color-mix(in srgb, var(--q-a) 55%, var(--line));
+}
+
+.cubic-ca-mark.is-active {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--q-a);
+}
+
+/* Vista 2: Impilamento */
+.stack-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.78fr) minmax(0, 1.22fr);
+  min-height: 0;
+  height: 100%;
+}
+
+.stack-top-view {
+  border-right: 1px solid var(--line);
+}
+
+.stack-3d-view {
+  border-top: 0 !important;
+}
+
+.stack-top-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px 10px;
+  gap: 6px;
+}
+
+.stack-top2d {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stack-top2d-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 280px;
+  max-height: 280px;
+  overflow: visible;
+}
+
+.stack-sphere-a {
+  fill: var(--species-same);
+  fill-opacity: 0.78;
+  stroke: var(--species-same-stroke);
+  stroke-width: 0.03;
+}
+
+.stack-sphere-a.is-top {
+  stroke: var(--text);
+  stroke-width: 0.045;
+}
+
+.stack-a-clickable {
+  cursor: pointer;
+}
+
+.stack-a-label {
+  fill: var(--bg);
+  font-size: 0.24px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.stack-site-dot {
+  fill: var(--bg);
+  fill-opacity: 0.85;
+  stroke: var(--muted);
+  stroke-width: 0.025;
+}
+
+.stack-site.is-clickable {
+  cursor: pointer;
+}
+
+.stack-site.is-clickable:hover .stack-site-dot {
+  stroke: var(--text);
+  stroke-width: 0.04;
+}
+
+.stack-site-label {
+  fill: var(--text);
+  font-size: 0.2px;
+  font-weight: 600;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.stack-ghost {
+  fill-opacity: 0.28;
+  stroke-width: 0.025;
+  stroke-dasharray: 0.08 0.06;
+  pointer-events: none;
+}
+
+.stack-ghost-b {
+  fill: var(--species-a);
+  stroke: var(--species-a-stroke);
+}
+
+.stack-ghost-c {
+  fill: var(--species-b);
+  stroke: var(--species-b-stroke);
+}
+
+.stack-site.is-top .stack-site-dot {
+  stroke: var(--q-rAtom);
+  stroke-width: 0.04;
+}
+
+.stack-seq-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12.5px;
+}
+
+.stack-seq-label {
+  color: var(--muted);
+}
+
+.stack-seq-letters {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--text);
+}
+
+.cubic-stack-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.cubic-stack-btns,
+.cubic-stack-presets {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cubic-stack-btns .crystal3d-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Galleria 14 reticoli */
+.bravais14-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bravais14-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.bravais14-constraint {
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.bravais14-actions {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.bravais14-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.bravais14-sys {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.bravais14-sys.is-active {
+  border-color: var(--q-a);
+}
+
+.bravais14-sys-name {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.bravais14-sys.is-active .bravais14-sys-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.bravais14-pills {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.bravais14-pill {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bravais14-pill:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.bravais14-pill[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--q-a);
+  background: var(--raised);
+}
+
+.bravais14-sliders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.bravais14-sliders .param {
+  flex: 1 1 170px;
+  max-width: 240px;
+}
+
+.bravais14-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* Pannello formula */
+.cubic-formula-panel .values {
+  grid-template-columns: minmax(78px, 108px) minmax(0, 1fr);
+}
+
+.cubic-formula-panel .values .note {
+  display: block;
+}
+
+@media (max-width: 899px) {
+  .stage:has(.stack-grid) {
+    grid-template-rows: auto minmax(515px, 1fr) auto;
+  }
+
+  .stage:has(.stack-grid) .scene {
+    grid-template-rows: minmax(515px, 1fr);
+  }
+
+  .stack-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(215px, auto) minmax(290px, 1fr);
+    height: auto;
+  }
+
+  .stack-top-view {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
