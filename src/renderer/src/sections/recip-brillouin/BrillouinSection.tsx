@@ -1,6 +1,5 @@
 /**
- * Sezione «Zone di Brillouin» (dispensa «Struttura cristallina» §13, r. 2310–2390;
- * §5 r. 392–431; esercizio E33 r. 3497–3503).
+ * Sezione «Zone di Brillouin» (dispensa «Struttura cristallina» §§5, 13).
  *
  * Vista 1 «Zone in 2D»: piani di Bragg k·(½G) = (½G)², zone 1…4 colorate e numerate con
  * contatore delle aree tutte uguali a (2π)²/Ω₂, vettore k trascinabile con aggancio ai piani
@@ -20,6 +19,7 @@ import type { Vec2 } from '../../physics'
 import { LiveFormula } from '../../viz/LiveFormula'
 import { Brillouin2DView } from './Brillouin2DView'
 import { Brillouin3DView } from './Brillouin3DView'
+import { SectionSlider } from './SectionSlider'
 import { DEFS_2D, DEFS_3D, FORMULA_2D, FORMULA_3D, TEX } from './formulas'
 import {
   A_PARAM,
@@ -45,8 +45,10 @@ import './recip-brillouin.css'
 const PRESET_2D_OPTIONS = PRESETS_2D.map((p) => ({ id: p.id, label: p.label }))
 const PRESET_3D_OPTIONS = LATTICE_3D_OPTIONS.map((p) => ({ id: p.id, label: p.label }))
 
-const texNum = (x: number, digits: number): string => formatNumber(x, digits).replace(',', '{,}').replace('−', '-')
+const texNum = (x: number, digits: number): string =>
+  formatNumber(x, digits).replace(/,/g, '{,}').replace(/−/g, '-')
 const fmtVec = (v: Vec2, digits = 2): string => `(${formatNumber(v[0], digits)}; ${formatNumber(v[1], digits)})`
+const texVec = (v: Vec2, digits = 2): string => fmtVec(v, digits).replace(/,/g, '{,}').replace(/−/g, '-')
 
 function hoverQuantity(e: PointerEvent, setHighlight: (q: QuantityId | null) => void): void {
   const term = (e.target as Element).closest?.('[data-q]')
@@ -135,8 +137,7 @@ export function BrillouinSection(): JSX.Element {
         onChange={st.setA}
         onHighlight={setHighlight}
       />
-      <ParamSlider
-        quantity="a"
+      <SectionSlider
         symbol={s.params.shellsSymbol}
         label={s.params.shellsLabel}
         value={st.shells}
@@ -145,9 +146,7 @@ export function BrillouinSection(): JSX.Element {
         step={SHELLS_PARAM.step}
         unit=""
         digits={0}
-        active={st.highlight === 'a'}
         onChange={st.setShells}
-        onHighlight={setHighlight}
       />
       <div className="bz-fold-group">
         {foldChoices.length > 0 && (
@@ -210,15 +209,6 @@ export function BrillouinSection(): JSX.Element {
     <div className="bz-scene">
       <SceneView tag={s.scene2d.tag} hint={hint2D}>
         <div className="bz-stage">
-          <Brillouin2DView
-            model={model2D}
-            kAnalysis={kAnalysisShown}
-            foldZone={activeFoldZone}
-            foldedPieces={foldedPieces}
-            foldProgress={foldProgress}
-            highlight={st.highlight}
-            onDragK={onDragK}
-          />
           <div className="bz-chip num" aria-live="polite">
             {st.folded ? (
               <span className="bz-chip-main">{s.scene2d.chipFolded(activeFoldZone)}</span>
@@ -234,6 +224,17 @@ export function BrillouinSection(): JSX.Element {
             ) : (
               <span className="bz-chip-main">{s.scene2d.chipZone(kAnalysisTarget.zoneIndex)}</span>
             )}
+          </div>
+          <div className="bz-canvas-wrap">
+            <Brillouin2DView
+              model={model2D}
+              kAnalysis={kAnalysisShown}
+              foldZone={activeFoldZone}
+              foldedPieces={foldedPieces}
+              foldProgress={foldProgress}
+              highlight={st.highlight}
+              onDragK={onDragK}
+            />
           </div>
           <div className="bz-areas num" aria-label={s.values.zoneAreaLabel}>
             <span className="bz-areas-prefix">{s.scene2d.areasPrefix}</span>
@@ -322,6 +323,7 @@ function Values2D({
   const refLine = primaryHit ? primaryHit.line : kAnalysis.nearest?.line
   const refLhs = primaryHit ? primaryHit.lhs : kAnalysis.nearest?.lhs ?? 0
   const refRhs = primaryHit ? primaryHit.rhs : kAnalysis.nearest?.rhs ?? 0
+  const braggDigits = !primaryHit && texNum(refLhs, 3) === texNum(refRhs, 3) ? 4 : 3
   const hkStr = refLine ? `${refLine.hk[0]}, ${refLine.hk[1]}` : ''
 
   return (
@@ -333,21 +335,23 @@ function Values2D({
 
       <dt>{v.zoneAreaLabel}</dt>
       <dd>
-        <span className="bz-line nowrap">
-          <Tex
-            tex={
-              isSquare
-                ? `(2\\pi/${TEX.A})^2 = ${texNum(model.zoneAreaExpected, 3)}\\ \\text{Å}^{-2}`
-                : `(2\\pi)^2/${TEX.OMEGA2} = ${texNum(model.zoneAreaExpected, 3)}\\ \\text{Å}^{-2}`
-            }
-          />
+        <span className="bz-wrap">
+          <span className="nowrap">
+            <Tex tex={isSquare ? `(2\\pi/${TEX.A})^2` : `(2\\pi)^2/${TEX.OMEGA2}`} />
+          </span>
+          <span className="nowrap">
+            <Tex tex={`= ${texNum(model.zoneAreaExpected, 3)}\\ \\text{Å}^{-2}`} />
+          </span>
         </span>
         <span className="sub bz-line">{v.zoneAreasDetail(areasList)}</span>
         {isSquare && (
-          <span className="sub bz-line">
-            <Tex
-              tex={`\\text{E33: 1ª } |k_x|, |k_y| < ${texNum(piOverA, 3)},\\ \\text{2ª } |k_x|+|k_y| < ${texNum(twoPiOverA, 3)}\\ \\text{Å}^{-1}`}
-            />
+          <span className="sub bz-wrap">
+            <span className="nowrap">
+              {v.squareFirstLabel} <Tex tex={v.squareBoundsFirstTex(texNum(piOverA, 3))} />
+            </span>
+            <span className="nowrap">
+              {v.squareSecondLabel} <Tex tex={v.squareBoundsSecondTex(texNum(twoPiOverA, 3))} />
+            </span>
           </span>
         )}
       </dd>
@@ -356,7 +360,7 @@ function Values2D({
       <dd>
         <span className="bz-wrap">
           <span className="nowrap">
-            <Tex tex={`${TEX.K} = ${fmtVec(kAnalysis.k, 2).replace(',', '{,}').replace('−', '-')}\\ \\text{Å}^{-1}`} />
+            <Tex tex={`${TEX.K} = ${texVec(kAnalysis.k, 2)}\\ \\text{Å}^{-1}`} />
           </span>
           {isSquare && (
             <span className="sub nowrap">
@@ -378,7 +382,7 @@ function Values2D({
           <span className="sub">{v.kAlreadyFirstZone}</span>
         ) : (
           <span className="nowrap">
-            <Tex tex={`${TEX.K} - ${TEX.G} = ${fmtVec(kAnalysis.folded.k, 2).replace(',', '{,}').replace('−', '-')}\\ \\text{Å}^{-1}`} />
+            <Tex tex={`${TEX.K} - ${TEX.G} = ${texVec(kAnalysis.folded.k, 2)}\\ \\text{Å}^{-1}`} />
           </span>
         )}
       </dd>
@@ -390,16 +394,16 @@ function Values2D({
             <span className="bz-line">{primaryHit ? v.braggActive(hkStr) : v.braggNearest(hkStr)}</span>
             <span className="sub bz-wrap">
               <span className="nowrap">
-                <Tex tex={`${TEX.K}\\cdot(\\tfrac{1}{2}${TEX.G}) = ${texNum(refLhs, 3)}`} />
+                <Tex tex={`${TEX.K}\\cdot(\\tfrac{1}{2}${TEX.G}) = ${texNum(refLhs, braggDigits)}`} />
               </span>
               <span className="nowrap">
-                <Tex tex={`${primaryHit ? '=' : '\\neq'}\\ (\\tfrac{1}{2}${TEX.GS})^2 = ${texNum(refRhs, 3)}`} />
+                <Tex tex={`${primaryHit ? '=' : '\\neq'}\\ (\\tfrac{1}{2}${TEX.GS})^2 = ${texNum(refRhs, braggDigits)}`} />
               </span>
             </span>
             {primaryHit && (
               <span className="bz-wrap">
                 <span className="nowrap">
-                  <Tex tex={`${TEX.KP} = ${fmtVec(primaryHit.kPrime, 2).replace(',', '{,}').replace('−', '-')}\\ \\text{Å}^{-1}`} />
+                  <Tex tex={`${TEX.KP} = ${texVec(primaryHit.kPrime, 2)}\\ \\text{Å}^{-1}`} />
                 </span>
                 <span className="nowrap">
                   <Tex tex={`|${TEX.KP}| = ${texNum(Math.hypot(...primaryHit.kPrime), 3)}\\ \\text{Å}^{-1}`} />
@@ -437,8 +441,13 @@ function Values3D({ model, onHighlight }: { model: Brillouin3DModel; onHighlight
 
       <dt>{v.volumeLabel}</dt>
       <dd>
-        <span className="bz-line nowrap">
-          <Tex tex={`${volFactorTex}(2\\pi/${TEX.A})^3 = ${texNum(model.volume, 3)}\\ \\text{Å}^{-3}`} />
+        <span className="bz-wrap">
+          <span className="nowrap">
+            <Tex tex={`${volFactorTex}(2\\pi/${TEX.A})^3`} />
+          </span>
+          <span className="nowrap">
+            <Tex tex={`= ${texNum(model.volume, 3)}\\ \\text{Å}^{-3}`} />
+          </span>
         </span>
       </dd>
 

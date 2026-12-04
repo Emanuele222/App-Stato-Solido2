@@ -11,7 +11,8 @@ export interface ParamSpec {
   readonly id: ParamId
   /** Simbolo in TeX. */
   readonly symbol: string
-  readonly quantity: QuantityId
+  /** Grandezza per la formula viva (omessa per parametri neutri come φ). */
+  readonly quantity?: QuantityId
   readonly unit: string
   readonly min: number
   readonly max: number
@@ -19,11 +20,11 @@ export interface ParamSpec {
   readonly digits: number
 }
 
-/** |a₁|, |a₂|/|a₁| e φ (tabella r. 553–565). Tutti e tre descrivono i vettori aᵢ: colore `a`. */
+/** |a₁|, |a₂|/|a₁| (colore `a`) e φ (neutro). */
 export const PARAMS: readonly ParamSpec[] = [
   { id: 'a', symbol: '|\\mathbf{a}_1|', quantity: 'a', unit: 'Å', min: 2, max: 4.5, step: 0.01, digits: 2 },
   { id: 'ratio', symbol: '|\\mathbf{a}_2|/|\\mathbf{a}_1|', quantity: 'a', unit: '', min: 0.5, max: 2, step: 0.01, digits: 2 },
-  { id: 'phiDeg', symbol: '\\varphi', quantity: 'a', unit: '°', min: 30, max: 150, step: 0.5, digits: 1 }
+  { id: 'phiDeg', symbol: '\\varphi', unit: '°', min: 30, max: 150, step: 0.5, digits: 1 }
 ]
 
 /** Parametri del reticolo: i tre degli slider più l'orientazione θ di a₁ (solo dalle maniglie e dai preset). */
@@ -101,7 +102,7 @@ export const BASIS_SNAP_FRACS: readonly Frac[] = [
 export const DEFAULT_FRAC2: Frac = [0.5, 0.5]
 
 export const ROTATION_MIN = 1
-export const ROTATION_MAX = 6
+export const ROTATION_MAX = 8
 export const ROTATION_DEFAULT = 4
 
 /** Durata dell'animazione di rotazione e della traslazione dell'intorno (ms). */

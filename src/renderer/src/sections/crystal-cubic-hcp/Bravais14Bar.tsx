@@ -1,16 +1,19 @@
 /**
- * Galleria compatta dei 7 sistemi cristallini e 14 reticoli di Bravais (§7 r. 609–629).
+ * Galleria compatta dei 7 sistemi cristallini e 14 reticoli di Bravais (dispensa, §7).
  * Mostrata solo quando lo strumento «14 reticoli» è attivo nella vista 1.
  */
-import type { JSX } from 'react'
+import { useState, type JSX } from 'react'
 import { validAngleRange, type CrystalSystem } from '../../physics'
-import { ParamSlider, ToolToggle } from '../../ui/controls'
+import { ToolToggle } from '../../ui/controls'
 import type { QuantityId } from '../../ui/theme'
 import { BRAVAIS_14_ORDER, type Bravais14Defaults } from './manifest'
+import { SectionSlider } from './SectionSlider'
 import { strings as s } from './strings'
 
 const SYSTEMS: readonly CrystalSystem[] = ['cubic', 'tetragonal', 'orthorhombic', 'hexagonal', 'trigonal', 'monoclinic', 'triclinic']
 const DEG = Math.PI / 180
+
+type SliderKey = 'b' | 'c' | 'alpha' | 'beta' | 'gamma'
 
 export interface Bravais14BarProps {
   readonly selectedId: string
@@ -35,6 +38,7 @@ export function Bravais14Bar({
   onClose,
   onHighlight
 }: Bravais14BarProps): JSX.Element {
+  const [hovered, setHovered] = useState<SliderKey | null>(null)
   const current = BRAVAIS_14_ORDER.find((e) => e.id === selectedId) ?? BRAVAIS_14_ORDER[0]
   const sys = current.system
   const trigRange = validAngleRange('trigonal')!
@@ -45,6 +49,10 @@ export function Bravais14Bar({
   const showAlpha = sys === 'trigonal' || sys === 'triclinic'
   const showBeta = sys === 'monoclinic' || sys === 'triclinic'
   const showGamma = sys === 'triclinic'
+
+  const setHoverFor = (key: SliderKey) => (on: boolean): void => {
+    setHovered((prev) => (on ? key : prev === key ? null : prev))
+  }
 
   return (
     <div className="bravais14-box" role="region" aria-label={s.tools.bravais14}>
@@ -89,7 +97,7 @@ export function Bravais14Bar({
       {(showB || showC || showAlpha || showBeta || showGamma) && (
         <div className="bravais14-sliders">
           {showB && (
-            <ParamSlider
+            <SectionSlider
               quantity="a"
               symbol="b/a"
               label={s.bravais14.sliderB}
@@ -99,13 +107,14 @@ export function Bravais14Bar({
               step={0.01}
               unit=""
               digits={2}
-              active={highlight === 'a'}
+              active={hovered === 'b' || (hovered === null && highlight === 'a')}
               onChange={(v) => onParamChange('bRatio', v)}
               onHighlight={onHighlight}
+              onHover={setHoverFor('b')}
             />
           )}
           {showC && (
-            <ParamSlider
+            <SectionSlider
               quantity="a"
               symbol="c/a"
               label={s.bravais14.sliderC}
@@ -115,14 +124,14 @@ export function Bravais14Bar({
               step={0.01}
               unit=""
               digits={2}
-              active={highlight === 'a'}
+              active={hovered === 'c' || (hovered === null && highlight === 'a')}
               onChange={(v) => onParamChange('cRatio', v)}
               onHighlight={onHighlight}
+              onHover={setHoverFor('c')}
             />
           )}
           {showAlpha && (
-            <ParamSlider
-              quantity="a"
+            <SectionSlider
               symbol="\alpha"
               label={s.bravais14.sliderAlpha}
               value={params.alphaDeg}
@@ -131,14 +140,13 @@ export function Bravais14Bar({
               step={1}
               unit="°"
               digits={0}
-              active={highlight === 'a'}
+              active={hovered === 'alpha'}
               onChange={(v) => onParamChange('alphaDeg', v)}
-              onHighlight={onHighlight}
+              onHover={setHoverFor('alpha')}
             />
           )}
           {showBeta && (
-            <ParamSlider
-              quantity="a"
+            <SectionSlider
               symbol="\beta"
               label={s.bravais14.sliderBeta}
               value={params.betaDeg}
@@ -147,14 +155,13 @@ export function Bravais14Bar({
               step={1}
               unit="°"
               digits={0}
-              active={highlight === 'a'}
+              active={hovered === 'beta'}
               onChange={(v) => onParamChange('betaDeg', v)}
-              onHighlight={onHighlight}
+              onHover={setHoverFor('beta')}
             />
           )}
           {showGamma && (
-            <ParamSlider
-              quantity="a"
+            <SectionSlider
               symbol="\gamma"
               label={s.bravais14.sliderGamma}
               value={params.gammaDeg}
@@ -163,9 +170,9 @@ export function Bravais14Bar({
               step={1}
               unit="°"
               digits={0}
-              active={highlight === 'a'}
+              active={hovered === 'gamma'}
               onChange={(v) => onParamChange('gammaDeg', v)}
-              onHighlight={onHighlight}
+              onHover={setHoverFor('gamma')}
             />
           )}
         </div>

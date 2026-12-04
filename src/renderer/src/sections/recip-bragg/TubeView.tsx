@@ -11,14 +11,14 @@ import type { AnodeId } from '../../physics/diffraction'
 import { formatNumber } from '../../ui/format'
 import { Smoothed, useReducedMotion } from '../../ui/motion'
 import { QUANTITIES, TOKENS } from '../../ui/theme'
-import { drawMathText, measureMathText, withAlpha, type RectBox } from '../../viz/canvas'
+import { boxesOverlap, drawMathText, measureMathText, withAlpha, type RectBox } from '../../viz/canvas'
 import { PlotCanvas } from '../../viz/PlotCanvas'
 import { drawAxes, drawCurve, drawVLine, fillUnder, frameX, frameY, standardFrame, type PlotFrame } from '../../viz/plot'
 import { NUMERICS } from './manifest'
 import { moseley, tubeAxisMax, tubeSpectrum, tubeSqrtIntensityAt, type TubeSpectrum } from './model'
 import { strings as s } from './strings'
 
-const Y_MAX = tubeAxisMax() * 1.12
+const Y_MAX = tubeAxisMax() * 1.38
 
 export interface TubeViewProps {
   readonly anode: AnodeId
@@ -32,8 +32,6 @@ export interface TubeViewProps {
   readonly highlightLambda: boolean
   readonly onPickLambda: (lambda: number) => void
 }
-
-const overlaps = (a: RectBox, b: RectBox): boolean => !(a.x1 + 3 <= b.x0 || b.x1 + 3 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0)
 
 export function TubeView(p: TubeViewProps): JSX.Element {
   const reduced = useReducedMotion()
@@ -62,65 +60,124 @@ export function TubeView(p: TubeViewProps): JSX.Element {
         const f = standardFrame(size.w, size.h, { xMin: 0, xMax: NUMERICS.tubeLambdaMax, yMin: 0, yMax: Y_MAX }, { l: 30, b: 36, t: 26, r: 16 })
         frameRef.current = f
         drawAxes(ctx, f, { xLabel: s.tube.xLabel, yLabel: s.tube.yLabel, yNumbers: false, xTicks: 6, xLabelColor: lam })
+
         const occupied: RectBox[] = []
-        const label = (text: string, x: number, y: number, align: 'left' | 'center' | 'right', color: string, size = 11, italic = true): RectBox => {
-          const w = measureMathText(ctx, text, size, italic)
-          const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2
-          let box: RectBox = { x0, y0: y - size, x1: x0 + w, y1: y + 3 }
-          for (let k = 0; k < 4 && occupied.some((o) => overlaps(o, box)); k++) box = { ...box, y0: box.y0 + size + 3, y1: box.y1 + size + 3 }
-          drawMathText(ctx, text, box.x0, box.y1 - 3, { size, color, align: 'left', italic, backdrop: withAlpha(TOKENS.bg, 0.8) })
+        const placeLabel = (
+          text: string,
+          x: number,
+          y: number,
+          align: 'left' | 'center' | 'right',
+          color: string,
+          opts: { size?: number; italic?: boolean; bumpDir?: 'up' | 'down'; minY?: number; maxY?: number } = {}
+        ): RectBox => {
+          const sz = opts.size ?? 11
+          const italic = opts.italic ?? true
+          const bumpDir = opts.bumpDir ?? 'down'
+          const minY = opts.minY ?? f.y0 + 2
+          const maxY = opts.maxY ?? f.y1 - 12
+          const w = measureMathText(ctx, text, sz, italic)
+          const clampX = (raw: number): number => Math.max(f.x0 + 2, Math.min(Math.max(f.x0 + 2, f.x1 - w - 2), raw))
+          const rawX0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2
+          const baseX0 = clampX(rawX0)
+          const clampedBaseY = Math.max(minY + sz, Math.min(maxY - 3, y))
+          let box: RectBox = { x0: baseX0, y0: clampedBaseY - sz, x1: baseX0 + w, y1: clampedBaseY + 3 }
+          const dy = bumpDir === 'up' ? -(sz + 3) : sz + 3
+          for (let k = 0; k < 5 && occupied.some((o) => boxesOverlap(o, box, 3)); k++) {
+            const ny0 = box.y0 + dy
+            const ny1 = box.y1 + dy
+            if (ny0 < minY || ny1 > maxY) break
+            box = { ...box, y0: ny0, y1: ny1 }
+          }
+          if (occupied.some((o) => boxesOverlap(o, box, 3))) {
+            const altXs = [clampX(x + 6), clampX(x - 6 - w)]
+            for (const ax0 of altXs) {
+              const cand: RectBox = { x0: ax0, y0: clampedBaseY - sz, x1: ax0 + w, y1: clampedBaseY + 3 }
+              if (!occupied.some((o) => boxesOverlap(o, cand, 3))) {
+                box = cand
+                break
+              }
+            }
+          }
+          drawMathText(ctx, text, box.x0, box.y1 - 3, { size: sz, color, align: 'left', italic, backdrop: withAlpha(TOKENS.bg, 0.8) })
           occupied.push(box)
           return box
         }
+
         // posizioni delle righe (punteggiate): restano ferme quando cambia V
         for (const ln of spec.lines) drawVLine(ctx, f, ln.lambda, { color: TOKENS.dim, dash: [1, 3] })
         if (prevSpec && mix < 1) drawCurve(ctx, f, prevSpec.x, prevSpec.y, { color: TOKENS.textSoft, width: 1.6, alpha: 1 - mix })
         fillUnder(ctx, f, spec.x, spec.y, TOKENS.textSoft, 0.08 * mix)
         drawCurve(ctx, f, spec.x, spec.y, { color: TOKENS.textSoft, width: 1.8, alpha: mix })
+
         // λ_min (acceso dal passaggio su V o su λ)
         const hlMin = p.voltageHover || p.highlightLambda
         drawVLine(ctx, f, spec.lambdaMin, { color: lam, width: hlMin ? 2.4 : 1.4 })
         const xm = frameX(f, spec.lambdaMin)
         const minText = `${s.tube.lambdaMin} = ${formatNumber(spec.lambdaMin, 3)} Å`
         const minW = measureMathText(ctx, minText, 11.5, true)
-        label(minText, xm + 5 + minW > f.x1 ? xm - 5 : xm + 5, f.y0 + 12, xm + 5 + minW > f.x1 ? 'right' : 'left', lam, 11.5)
+        const minRight = xm + 5 + minW > f.x1 - 2
+        placeLabel(minText, minRight ? xm - 5 : xm + 5, f.y0 + 12, minRight ? 'right' : 'left', lam, { size: 11.5, bumpDir: 'down' })
+
         // etichette delle righe sopra la punta vera (continuo + righe)
         if (spec.linesPresent) {
           const ordered = [...spec.lines].sort((a, b) => a.lambda - b.lambda)
-          const groups: { names: string[]; lambda: number; tip: number }[] = []
+          const groups: { names: string[]; lambda: number; minLambda: number; maxLambda: number; tip: number }[] = []
           for (const ln of ordered) {
             const tip = tubeSqrtIntensityAt(p.anode, p.voltage, ln.lambda)
             const last = groups[groups.length - 1]
             if (last && Math.abs(frameX(f, ln.lambda) - frameX(f, last.lambda)) < 6) {
               last.names.push(ln.id)
+              last.maxLambda = Math.max(last.maxLambda, ln.lambda)
               last.tip = Math.max(last.tip, tip)
-            } else groups.push({ names: [ln.id], lambda: ln.lambda, tip })
+            } else {
+              groups.push({ names: [ln.id], lambda: ln.lambda, minLambda: ln.lambda, maxLambda: ln.lambda, tip })
+            }
           }
           for (const g of groups) {
+            for (let i = 0; i < spec.x.length; i++) {
+              const lx = spec.x[i]
+              if (lx >= g.minLambda - 0.015 && lx <= g.maxLambda + 0.015 && spec.y[i] > g.tip) g.tip = spec.y[i]
+            }
             const name = g.names.length > 1 && g.names.every((n) => n.startsWith('Ka')) ? s.tube.kalphaPair : s.tube.lineNames[g.names[0]]
             const x = frameX(f, g.lambda)
-            const y = Math.max(f.y0 + 26, frameY(f, g.tip) - 5)
-            label(name, x, y, 'center', TOKENS.text, 11, false)
+            const pyTip = frameY(f, g.tip)
+            const y = Math.max(f.y0 + 13, pyTip - 10)
+            placeLabel(name, x, y, 'center', TOKENS.text, { size: 11, italic: false, bumpDir: 'up', maxY: pyTip - 6 })
           }
         } else {
-          label(s.tube.noLines(formatNumber(p.voltage, 1), formatNumber(spec.thresholdKeV, 2)), f.x0 + 8, f.y0 + 44, 'left', TOKENS.muted, 11, false)
+          placeLabel(s.tube.noLines(formatNumber(p.voltage, 1), formatNumber(spec.thresholdKeV, 2)), f.x0 + 8, f.y0 + 44, 'left', TOKENS.muted, {
+            size: 11,
+            italic: false,
+            bumpDir: 'down',
+            maxY: f.y1 - 36
+          })
         }
+
         // Moseley per Z (stima per un anodo qualsiasi)
         drawVLine(ctx, f, mos.lambda, { color: TOKENS.muted, dash: [5, 4] })
         const xMo = frameX(f, mos.lambda)
-        if (xMo < f.x1 - 4) {
+        if (xMo >= f.x0 - 1 && xMo < f.x1 - 4) {
           const t = `${s.tube.moseley} Z = ${Math.round(p.z)}`
-          const right = xMo > f.x1 - 110
-          label(t, right ? xMo - 5 : xMo + 5, f.y1 - 22, right ? 'right' : 'left', TOKENS.muted, 10.5, false)
+          const mw = measureMathText(ctx, t, 10.5, false)
+          const right = xMo + 5 + mw > f.x1 - 2
+          placeLabel(t, right ? xMo - 5 : xMo + 5, f.y1 - 22, right ? 'right' : 'left', TOKENS.muted, {
+            size: 10.5,
+            italic: false,
+            bumpDir: 'up',
+            maxY: f.y1 - 12
+          })
         }
-        // λ in uso nella vista dei piani
+
+        // λ in uso nella vista dei piani (il passaggio su V non accende questo marcatore)
         const xl = frameX(f, p.lambda)
+        const halfW = p.highlightLambda ? 6.5 : 5
+        const triH = p.highlightLambda ? 10 : 8
         ctx.save()
         ctx.fillStyle = lam
         ctx.beginPath()
         ctx.moveTo(xl, f.y1 - 1)
-        ctx.lineTo(xl - 5, f.y1 - 9)
-        ctx.lineTo(xl + 5, f.y1 - 9)
+        ctx.lineTo(xl - halfW, f.y1 - 1 - triH)
+        ctx.lineTo(xl + halfW, f.y1 - 1 - triH)
         ctx.closePath()
         ctx.fill()
         ctx.restore()
@@ -128,11 +185,14 @@ export function TubeView(p: TubeViewProps): JSX.Element {
       }}
       onPointerDown={(x) => {
         const f = frameRef.current
-        if (!f) return
-        // fra le righe entro 10 px vince la più intensa (K_α1 su K_α2)
+        if (!f || x < f.x0 || x > f.x1) return
+        // fra righe sovrapposte entro il raggio di clic vince la più intensa (K_α1 su K_α2)
         const near = spec.lines.filter((ln) => Math.abs(frameX(f, ln.lambda) - x) < 10)
         if (near.length === 0) return
-        const best = near.reduce((a, b) => (b.relativeIntensity > a.relativeIntensity ? b : a))
+        const closest = near.reduce((a, b) => (Math.abs(frameX(f, b.lambda) - x) < Math.abs(frameX(f, a.lambda) - x) ? b : a))
+        const cx = frameX(f, closest.lambda)
+        const cluster = near.filter((ln) => Math.abs(frameX(f, ln.lambda) - cx) < 6)
+        const best = cluster.reduce((a, b) => (b.relativeIntensity > a.relativeIntensity ? b : a))
         p.onPickLambda(best.lambda)
       }}
     />

@@ -3,6 +3,7 @@
  * (esempio NaCl r. 1753–1759; tubo r. 1470–1554; Moseley r. 1505).
  */
 import { describe, expect, it } from 'vitest'
+import { membersTex } from './formulas'
 import {
   allowedOrders,
   braggGeometry,
@@ -83,5 +84,23 @@ describe('tubo a raggi X', () => {
     expect(moseley(29).energyKeV).toBeCloseTo(8.0, 1)
     expect(moseley(29).lambda).toBeCloseTo(1.55, 2)
     expect(moseley(42).energyKeV).toBeCloseTo(17.1, 1)
+  })
+})
+
+describe('formule numeriche (membersTex)', () => {
+  it('converte le virgole decimali in {,} per KaTeX', () => {
+    const tex = membersTex('0,8822', '1,5400', 1, '5,6400')
+    expect(tex[0]).toContain('0{,}8822')
+    expect(tex[0]).not.toMatch(/\d,\d/)
+    expect(tex[1]).toContain('1{,}5400')
+    expect(tex[1]).toContain('(n = 1)')
+    expect(tex[1]).not.toMatch(/\d,\d/)
+  })
+
+  it('senza ordini ammessi non mostra (n = 1) e confronta λ con 2d', () => {
+    const tex = membersTex('0,3129', '2,1000', null, '2,0000')
+    expect(tex[1]).not.toContain('n =')
+    expect(tex[1]).toContain('2{,}1000')
+    expect(tex[1]).toContain('2{,}0000')
   })
 })

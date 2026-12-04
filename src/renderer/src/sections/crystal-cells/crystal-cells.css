@@ -14,27 +14,51 @@
 .cells-stage {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   min-height: 240px;
+}
+
+/* fascia libera e opaca sopra la vista per forma, legenda e spia: mai sovrapposte */
+.cells-topstrip {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.cells-canvas-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+  min-width: 0;
+}
+
+.cells-canvas-wrap > .lattice2d-host,
+.cells-canvas-wrap > .crystal3d {
+  position: absolute;
+  inset: 0;
 }
 
 /* nome della forma e legenda: testo neutro, mai nel colore di una grandezza */
 .cells-chip {
-  position: absolute;
-  top: 8px;
-  left: 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-width: min(46%, 300px);
-  padding: 5px 10px 6px;
+  max-width: 100%;
+  padding: 4px 10px 5px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  pointer-events: none;
+  background: var(--panel);
 }
 
 .cells-chip-kind {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text);
 }
@@ -47,21 +71,18 @@
 
 /* spia della copertura */
 .cells-lamp {
-  position: absolute;
-  top: 8px;
-  right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-width: min(50%, 360px);
+  margin-left: auto;
+  max-width: 100%;
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  background: var(--panel);
   font-size: 12px;
   line-height: 1.35;
   color: var(--muted);
-  pointer-events: none;
 }
 
 .cells-lamp-dot {
@@ -91,7 +112,17 @@
   border-right: 1px solid var(--line);
 }
 
-/* parametri: forma, passo, origine */
+/* parametri: forma, passo, origine e menu senza troncamenti */
+.stage:has(.cells-stage) .params .preset {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.stage:has(.cells-stage) .params .preset select {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
 .cells-row {
   display: flex;
   align-items: center;

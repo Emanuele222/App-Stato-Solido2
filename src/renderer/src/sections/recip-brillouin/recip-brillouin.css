@@ -29,25 +29,30 @@
 .bz-stage {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   min-height: 240px;
 }
 
-/* badge indice di zona / diffrazione in alto a sinistra */
+.bz-canvas-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+}
+
+/* fascia di stato indice di zona / diffrazione sopra il canvas (non copre le zone) */
 .bz-chip {
-  position: absolute;
-  top: 8px;
-  left: 10px;
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-width: min(68%, 390px);
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-height: 30px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
   font-size: 12px;
   line-height: 1.35;
-  pointer-events: none;
 }
 
 .bz-chip-main {
@@ -64,23 +69,18 @@
   font-size: 11.5px;
 }
 
-/* contatore delle aree in basso a sinistra */
+/* contatore delle aree sotto il canvas (non copre le zone) */
 .bz-areas {
-  position: absolute;
-  left: 10px;
-  bottom: 8px;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 3px 10px;
-  max-width: calc(100% - 20px);
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  padding: 5px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
   font-size: 11.5px;
   color: var(--text-soft);
-  pointer-events: none;
 }
 
 .bz-areas-prefix {
@@ -94,6 +94,11 @@
 
 .bz-areas-eq {
   color: var(--muted);
+}
+
+/* cursore neutro per il numero di gusci / zone mostrate */
+.bz-param-neutral {
+  --q: var(--text-soft);
 }
 
 /* controlli in barra e parametri */
@@ -119,6 +124,15 @@
 .bz-fold-group .tool-toggle:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.stage:has(.bz-scene) .preset {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.stage:has(.bz-scene) .preset select {
+  max-width: 100%;
 }
 
 /* colonna destra: valori vivi compatti senza troncamenti orizzontali */

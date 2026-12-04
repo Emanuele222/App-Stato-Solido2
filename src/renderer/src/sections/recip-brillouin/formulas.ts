@@ -28,7 +28,7 @@ export const DEFS_2D: readonly string[] = [
 export const FORMULA_3D = `${K}\\cdot\\bigl(\\tfrac{1}{2}${G}\\bigr) = \\bigl(\\tfrac{1}{2}${GS}\\bigr)^2`
 
 export const DEFS_3D: readonly string[] = [
-  `V_{\\text{1ª zona}} = \\dfrac{(2\\pi)^3}{${OMEGA}}`,
+  `V_{\\text{zona }1} = \\dfrac{(2\\pi)^3}{${OMEGA}}`,
   `${G}_{hkl} = h${B('1')} + k${B('2')} + l${B('3')}`
 ]
 

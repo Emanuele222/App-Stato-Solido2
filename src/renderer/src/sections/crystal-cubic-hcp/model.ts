@@ -26,6 +26,7 @@ import {
   primitiveAngles,
   scale3,
   sub3,
+  toFractional3D,
   type Centering,
   type ConvexPolyhedron,
   type CoordinationNeighbor,
@@ -79,9 +80,10 @@ export interface StructureAnalysis {
   readonly isBravais: boolean
 }
 
-/** Chiave stabile in dodicesimi di `aDisplay` (rappresenta esattamente ½, ⅓, ⅔, ¼, ¾, ⅙). */
-export function pointKey(v: Vec3, unit: number): string {
-  return v.map((x) => Math.round((x / unit) * 12) + 0).join(',')
+/** Chiave stabile in dodicesimi di `(unit, unit, zUnit)` (rappresenta ½, ⅓, ⅔, ¼, ¾, ⅙ senza churn su c/a). */
+export function pointKey(v: Vec3, unit: number, zUnit = unit): string {
+  const scales: readonly [number, number, number] = [unit, unit, zUnit]
+  return v.map((x, i) => Math.round((x / scales[i]) * 12) + 0).join(',')
 }
 
 /** Angoli di contatto / impacchettamento tra i vettori primitivi (tabella r. 848–873 e §9). */
@@ -157,15 +159,33 @@ export function analyzeStructure(
   }
 }
 
-function polyhedronEdges(p: ConvexPolyhedron, unit: number): { id: string; from: Vec3; to: Vec3 }[] {
+function polyhedronEdges(p: ConvexPolyhedron, unit: number, zUnit = unit): { id: string; from: Vec3; to: Vec3 }[] {
   const seen = new Set<string>()
   const out: { id: string; from: Vec3; to: Vec3 }[] = []
   for (const f of p.faces) {
     for (let i = 0; i < f.vertices.length; i++) {
       const from = p.vertices[f.vertices[i]]
       const to = p.vertices[f.vertices[(i + 1) % f.vertices.length]]
-      const k1 = pointKey(from, unit)
-      const k2 = pointKey(to, unit)
+      const k1 = pointKey(from, unit, zUnit)
+      const k2 = pointKey(to, unit, zUnit)
+      const id = 'e:' + (k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1)
+      if (seen.has(id)) continue
+      seen.add(id)
+      out.push({ id, from, to })
+    }
+  }
+  return out
+}
+
+function polyhedronEdgesFractional(p: ConvexPolyhedron, cell: Lattice3D): { id: string; from: Vec3; to: Vec3 }[] {
+  const seen = new Set<string>()
+  const out: { id: string; from: Vec3; to: Vec3 }[] = []
+  for (const f of p.faces) {
+    for (let i = 0; i < f.vertices.length; i++) {
+      const from = p.vertices[f.vertices[i]]
+      const to = p.vertices[f.vertices[(i + 1) % f.vertices.length]]
+      const k1 = pointKey(toFractional3D(cell, from), 1)
+      const k2 = pointKey(toFractional3D(cell, to), 1)
       const id = 'e:' + (k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1)
       if (seen.has(id)) continue
       seen.add(id)
@@ -230,11 +250,38 @@ function defaultPickedIndex(kind: StructureKind, atoms: readonly { r: Vec3; posi
   return originIdx >= 0 ? originIdx : 0
 }
 
+// Rotazione di vista attorno all'asse z per evitare sovrapposizioni 2D fra le etichette 3D alla vista iniziale (azimut 0,42 rad)
+const CELL_VIEW_AZIMUTH: Record<StructureKind, number> = {
+  sc: 0.65,
+  bcc: 0.65,
+  fcc: 0.69,
+  hex: 0.71,
+  hcp: 0.66
+}
+
+// Posizioni frazionarie lungo a₁, a₂, a₃ per tenere le etichette dei vettori lontane dalle frazioni di conteggio
+const VECTOR_LABEL_T: Record<StructureKind, readonly [number, number, number]> = {
+  sc: [0.5, 0.5, 0.62],
+  bcc: [0.6, 0.56, 0.5],
+  fcc: [0.5, 0.42, 0.54],
+  hex: [0.5, 0.5, 0.34],
+  hcp: [0.5, 0.5, 0.62]
+}
+
+function rotateAboutZ(p: Vec3, center: Vec3, angle: number): Vec3 {
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const dx = p[0] - center[0]
+  const dy = p[1] - center[1]
+  return [center[0] + dx * cos - dy * sin, center[1] + dx * sin + dy * cos, p[2]]
+}
+
 /** Costruisce la scena `CrystalScene3D` per la vista 1 («Cella e sfere»). */
 export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptions): { scene: CrystalScene3D; frame: { center: Vec3; radius: number } } {
   const { kind, structure, aDisplay: a, rFactor, rCurrent } = analysis
   const c = structure.c
   const isHex = kind === 'hex' || kind === 'hcp'
+  const zScale = isHex ? c : a
   const cellCount = isHex ? atomsInHexagonalPrism(structure) : atomsInConventionalCell(structure)
   const cellAtoms = cellCount.atoms
 
@@ -242,10 +289,10 @@ export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptio
   const anyNeighbors = opts.showFirstNeighbors || opts.showSecondNeighbors
 
   // atomo scelto per i vicini
-  let centerIdx = opts.pickedKey ? cellAtoms.findIndex((at) => 'at:' + pointKey(at.r, a) === opts.pickedKey) : -1
+  let centerIdx = opts.pickedKey ? cellAtoms.findIndex((at) => 'at:' + pointKey(at.r, a, zScale) === opts.pickedKey) : -1
   if (centerIdx < 0) centerIdx = defaultPickedIndex(kind, cellAtoms, a)
   const centerAtom = cellAtoms[centerIdx]
-  const centerKey = 'at:' + pointKey(centerAtom.r, a)
+  const centerKey = 'at:' + pointKey(centerAtom.r, a, zScale)
 
   // determina l'indice nella base (0 o 1 per HCP)
   let basisIdx = 0
@@ -253,7 +300,7 @@ export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptio
 
   const spheresMap = new Map<string, Sphere3D>()
   for (const at of cellAtoms) {
-    const id = 'at:' + pointKey(at.r, a)
+    const id = 'at:' + pointKey(at.r, a, zScale)
     let species: SpeciesId = 'same'
     if (kind === 'bcc' || kind === 'fcc') {
       species = isVertexPosition(at.r, a, kind) ? 'same' : 'A'
@@ -274,7 +321,7 @@ export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptio
 
   const segments: Segment3D[] = []
   const cellPoly = isHex ? hexagonalPrism(a, c) : parallelepiped(structure.cell)
-  for (const e of polyhedronEdges(cellPoly, a)) {
+  for (const e of polyhedronEdges(cellPoly, a, zScale)) {
     segments.push({
       id: 'cell-' + e.id,
       from: e.from,
@@ -287,9 +334,9 @@ export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptio
   }
 
   const addNeighborVecs = (prefix: string, vecs: readonly CoordinationNeighbor[], color: string, width: number, dashed: boolean): void => {
-    vecs.forEach((v, idx) => {
+    vecs.forEach((v) => {
       const pos = add3(centerAtom.r, v.r)
-      const sid = 'at:' + pointKey(pos, a)
+      const sid = 'at:' + pointKey(pos, a, zScale)
       if (!spheresMap.has(sid)) {
         let species: SpeciesId = 'same'
         if (kind === 'hcp') {
@@ -314,7 +361,7 @@ export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptio
         })
       }
       segments.push({
-        id: `${prefix}-${idx}-${pointKey(pos, a)}`,
+        id: `${prefix}-${pointKey(pos, a, zScale)}`,
         from: centerAtom.r,
         to: pos,
         color,
@@ -339,43 +386,63 @@ export function buildCellScene(analysis: StructureAnalysis, opts: CellSceneOptio
     }
   }
 
-  // cella primitiva
+  // cella primitiva: etichette a metà vettore (lontane dalle frazioni sui vertici/facce)
   const polyhedra: Polyhedron3D[] = []
   const vectors: Vector3D[] = []
+  const points: Point3D[] = []
   if (opts.showPrimitiveCell) {
     const origin: Vec3 = kind === 'bcc' ? [a / 2, a / 2, a / 2] : [0, 0, 0]
     const primPoly = parallelepiped(structure.lattice, origin)
     polyhedra.push(polyhedronTo3D('prim-poly', primPoly, QUANTITIES.a.color, 0.14, 2.0))
-    vectors.push(
-      { id: 'vec-a1', from: origin, to: add3(origin, structure.lattice.a1), color: QUANTITIES.a.color, label: 'a_1', quantity: 'a' },
-      { id: 'vec-a2', from: origin, to: add3(origin, structure.lattice.a2), color: QUANTITIES.a.color, label: 'a_2', quantity: 'a' },
-      { id: 'vec-a3', from: origin, to: add3(origin, structure.lattice.a3), color: QUANTITIES.a.color, label: 'a_3', quantity: 'a' }
-    )
+    const vecEntries: readonly [string, string, Vec3, number][] = [
+      ['a1', 'a_1', structure.lattice.a1, VECTOR_LABEL_T[kind][0]],
+      ['a2', 'a_2', structure.lattice.a2, VECTOR_LABEL_T[kind][1]],
+      ['a3', 'a_3', structure.lattice.a3, VECTOR_LABEL_T[kind][2]]
+    ]
+    for (const [tag, label, vec, t] of vecEntries) {
+      vectors.push({ id: `vec-${tag}`, from: origin, to: add3(origin, vec), color: QUANTITIES.a.color, quantity: 'a' })
+      points.push({
+        id: `vec-lbl-${tag}`,
+        at: add3(origin, scale3(vec, t)),
+        label,
+        color: QUANTITIES.a.color,
+        labelBold: true,
+        quantity: 'a',
+        pickable: false
+      })
+    }
   }
 
   // etichette del conteggio
-  const points: Point3D[] = opts.showCounting
-    ? cellAtoms.map((at) => ({
-        id: 'cnt:' + pointKey(at.r, a),
+  if (opts.showCounting) {
+    for (const at of cellAtoms) {
+      points.push({
+        id: 'cnt:' + pointKey(at.r, a, zScale),
         at: at.r,
         label: weightLabel(at.weight),
         color: TOKENS.text,
         labelBold: false,
         pickable: false
-      }))
-    : []
+      })
+    }
+  }
 
+  const hexRadius = Math.max(a * 1.38, Math.hypot(a, c / 2) + 0.48 * a)
   const frame = isHex
-    ? { center: [0, 0, c / 2] as const, radius: Math.max(a * 1.18, c * 0.68) * (anyNeighbors ? 1.18 : 1) }
-    : { center: [a / 2, a / 2, a / 2] as const, radius: a * (anyNeighbors || (opts.showPrimitiveCell && kind === 'bcc') ? 1.24 : 1.02) }
+    ? { center: [0, 0, c / 2] as const, radius: hexRadius * (anyNeighbors ? 1.18 : 1) }
+    : { center: [a / 2, a / 2, a / 2] as const, radius: a * (anyNeighbors || (opts.showPrimitiveCell && kind === 'bcc') ? 1.32 : 1.15) }
+
+  // ruota attorno a z rispetto alla vista predefinita (0,42 rad) così le etichette 3D non si sovrappongono
+  const rotZ = 0.42 - CELL_VIEW_AZIMUTH[kind]
+  const rz = (p: Vec3): Vec3 => rotateAboutZ(p, frame.center, rotZ)
 
   return {
     scene: {
-      spheres: [...spheresMap.values()],
-      segments,
-      vectors,
-      polyhedra,
-      points
+      spheres: [...spheresMap.values()].map((sp) => ({ ...sp, center: rz(sp.center) })),
+      segments: segments.map((sg) => ({ ...sg, from: rz(sg.from), to: rz(sg.to) })),
+      vectors: vectors.map((v) => ({ ...v, from: v.from ? rz(v.from) : undefined, to: rz(v.to) })),
+      polyhedra: polyhedra.map((po) => ({ ...po, faces: po.faces.map((f) => f.map(rz)) })),
+      points: points.map((pt) => ({ ...pt, at: rz(pt.at) }))
     },
     frame
   }
@@ -526,12 +593,17 @@ export function buildStackScene(
   const stackAtoms = buildStackAtoms(layers, a, effectiveCOverA)
   const radius = a / 2
 
+  const cube = recognition.kind === 'fcc' ? fccTiltedCubeEdges(a, 0, recognition.flippedBC) : null
+  const isCubeAtom = (p: Vec3): boolean =>
+    cube !== null && cube.atomPositions.some((q) => norm3(sub3(p, q)) < 1e-4 * a)
+
   const spheres: Sphere3D[] = stackAtoms.map((at) => ({
     id: at.id,
     center: at.center,
     radius,
     species: layerSpecies(at.letter),
-    opacity: 1,
+    // sfere semitrasparenti in HCP/FCC così prisma esagonale e cubo FCC [111] restano ben visibili
+    opacity: recognition.kind === 'fcc' ? (isCubeAtom(at.center) ? 0.72 : 0.36) : recognition.kind === 'hcp' ? 0.78 : 1,
     quantity: 'rAtom',
     pickable: false
   }))
@@ -541,40 +613,42 @@ export function buildStackScene(
 
   if (recognition.kind === 'hcp') {
     const prism = hexagonalPrism(a, 2 * h)
-    for (const e of polyhedronEdges(prism, a)) {
+    for (const e of polyhedronEdges(prism, a, 2 * h)) {
       segments.push({
         id: 'hcp-prism-' + e.id,
         from: e.from,
         to: e.to,
         color: QUANTITIES.a.color,
-        width: 1.6,
-        opacity: 0.9,
+        width: 2.0,
+        opacity: 1,
         quantity: 'a'
       })
     }
   }
 
-  if (recognition.kind === 'fcc') {
-    const cube = fccTiltedCubeEdges(a, 0, recognition.flippedBC)
+  const maxZ = Math.max(2 * h, (layers.length - 1) * h, recognition.kind === 'fcc' ? 3 * h : 0)
+
+  if (cube) {
     cube.edges.forEach((e, idx) => {
       segments.push({
         id: `fcc-cube-e-${idx}`,
         from: e.from,
         to: e.to,
         color: QUANTITIES.a.color,
-        width: 1.8,
-        opacity: 0.95,
+        width: 2.5,
+        opacity: 1,
         quantity: 'a'
       })
     })
+    // la freccia [111] attraversa la diagonale del cubo e sporge sopra l'ultimo strato per non coprire le sfere
     vectors.push({
       id: 'fcc-diag-111',
       from: cube.diagonal.from,
-      to: cube.diagonal.to,
+      to: [0, 0, maxZ + 0.9 * a],
       color: DERIVED_TONES.dSpacing.color,
       label: '[111]',
       labelBold: false,
-      width: 2.2,
+      width: 2.4,
       quantity: 'a'
     })
     // se ci sono solo 3 strati (ABC), mostra il vertice superiore in A (z = 3h) come sfera attenuata
@@ -590,10 +664,30 @@ export function buildStackScene(
     }
   }
 
-  const maxZ = Math.max(2 * h, (layers.length - 1) * h, recognition.kind === 'fcc' ? 3 * h : 0)
+  const zMin = -radius
+  const zMax = Math.max(maxZ + radius, cube ? maxZ + 1.05 * a : 0)
+  const cz = (zMin + zMax) / 2
+  let frameRadius = a * 1.65
+  for (const sp of spheres) {
+    const d = Math.hypot(sp.center[0], sp.center[1], sp.center[2] - cz) + sp.radius
+    if (d > frameRadius) frameRadius = d
+  }
+  for (const sg of segments) {
+    for (const pt of [sg.from, sg.to]) {
+      const d = Math.hypot(pt[0], pt[1], pt[2] - cz)
+      if (d > frameRadius) frameRadius = d
+    }
+  }
+  for (const v of vectors) {
+    for (const pt of [v.from ?? [0, 0, 0], v.to]) {
+      const d = Math.hypot(pt[0], pt[1], pt[2] - cz) + (v.label ? 0.3 * a : 0)
+      if (d > frameRadius) frameRadius = d
+    }
+  }
+
   return {
     scene: { spheres, segments, vectors },
-    frame: { center: [0, 0, maxZ / 2], radius: Math.max(a * 1.45, maxZ * 0.65) },
+    frame: { center: [0, 0, cz], radius: frameRadius * 1.02 },
     recognition
   }
 }
@@ -637,7 +731,7 @@ export function buildBravais14Scene(
 
   const lat = bravaisLattice3D(system, centering, constrained)
   const convPoly = parallelepiped(lat.conventional)
-  const segments: Segment3D[] = polyhedronEdges(convPoly, a).map((e) => ({
+  const segments: Segment3D[] = polyhedronEdgesFractional(convPoly, lat.conventional).map((e) => ({
     id: 'b14-' + e.id,
     from: e.from,
     to: e.to,

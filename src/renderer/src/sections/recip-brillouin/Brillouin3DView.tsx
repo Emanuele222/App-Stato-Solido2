@@ -73,10 +73,11 @@ export function Brillouin3DView(props: Brillouin3DViewProps): JSX.Element {
     }
   }, [model])
 
-  const frame = useMemo(
-    () => ({ center: [0, 0, 0] as const, radius: (Math.PI / model.a) * Math.sqrt(5) * 1.24 }),
-    [model.a]
-  )
+  const frame = useMemo(() => {
+    const k0 = Math.PI / model.a
+    const factor = model.kind === 'fcc' ? Math.sqrt(5) * 1.24 : model.kind === 'bcc' ? 2 * 1.24 : Math.sqrt(3) * 1.22
+    return { center: [0, 0, 0] as const, radius: k0 * factor }
+  }, [model.kind, model.a])
 
   return (
     <CrystalViewer3D

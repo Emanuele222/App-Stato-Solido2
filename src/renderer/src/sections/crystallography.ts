@@ -9,6 +9,8 @@ import type { SectionEntry } from './types'
 import { Bravais2DSection } from './crystal-bravais-2d/Bravais2DSection'
 import { CellsSection } from './crystal-cells/CellsSection'
 import { CubicHcpSection } from './crystal-cubic-hcp/CubicHcpSection'
+import { StructuresSection } from './crystal-structures/StructuresSection'
+import { MillerSection } from './crystal-miller/MillerSection'
 
 export const CRYSTALLOGRAPHY_CHAPTER_ID = 'crystallography'
 
@@ -16,6 +18,6 @@ export const CRYSTALLOGRAPHY_SECTIONS: readonly SectionEntry[] = [
   { id: 'crystal-bravais-2d', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalBravais2d, component: Bravais2DSection },
   { id: 'crystal-cells', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalCells, component: CellsSection },
   { id: 'crystal-cubic-hcp', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalCubicHcp, component: CubicHcpSection },
-  { id: 'crystal-structures', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalStructures, component: null },
-  { id: 'crystal-miller', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalMiller, component: null }
+  { id: 'crystal-structures', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalStructures, component: StructuresSection },
+  { id: 'crystal-miller', chapterId: CRYSTALLOGRAPHY_CHAPTER_ID, title: s.sections.crystalMiller, component: MillerSection }
 ]

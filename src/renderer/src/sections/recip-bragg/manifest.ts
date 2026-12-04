@@ -56,10 +56,10 @@ export interface LambdaPreset {
 
 /** Righe della tabella r. 1528–1540, più il valore arrotondato dell'esempio su NaCl. */
 export const LAMBDA_PRESETS: readonly LambdaPreset[] = [
-  { id: 'cuKa', label: 'Cu Kα · 1,54 Å, arrot.', lambda: 1.54 },
-  { id: 'cuKa1', label: 'Cu Kα1 · 1,5406 Å', lambda: 1.5406 },
+  { id: 'cuKa', label: 'Cu Kα · 1,54 Å', lambda: 1.54 },
+  { id: 'cuKa1', label: 'Cu Kα₁ · 1,5406 Å', lambda: 1.5406 },
   { id: 'cuKb', label: 'Cu Kβ · 1,3922 Å', lambda: 1.39222 },
-  { id: 'moKa1', label: 'Mo Kα1 · 0,7093 Å', lambda: 0.7093 }
+  { id: 'moKa1', label: 'Mo Kα₁ · 0,7093 Å', lambda: 0.7093 }
 ]
 
 export const INITIAL_FAMILY = FAMILY_PRESETS[0]

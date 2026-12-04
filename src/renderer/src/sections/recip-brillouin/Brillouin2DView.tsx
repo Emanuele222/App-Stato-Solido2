@@ -1,12 +1,12 @@
 /**
- * Vista 1 «Zone in 2D» (dispensa §13, r. 2310–2379, figura `brillouin`):
+ * Vista 1 «Zone in 2D» (dispensa §13, figura `brillouin`):
  * reticolo reciproco 2D con piani di Bragg (rette tratteggiate, tono `reciprocal`),
  * zone 1…n colorate in tinte neutre/derivate con il loro numero, vettore k trascinabile
  * (con aggancio ai piani di Bragg e comparsa di k′ = k − G e del G responsabile) e
  * animazione «Ripiega» che trasla i pezzi della zona n scelta dentro la 1ª zona.
  */
 import { useCallback, useMemo, type JSX } from 'react'
-import { norm2, scale2, sub2, type Vec2 } from '../../physics'
+import { scale2, type Vec2 } from '../../physics'
 import { DERIVED_TONES, QUANTITIES, SPECIES, TOKENS, type QuantityId } from '../../ui/theme'
 import {
   LatticeView2D,
@@ -19,7 +19,8 @@ import {
 } from '../../viz/LatticeView2D'
 import {
   interpolatedFoldPolygon,
-  pieceLabelPoint,
+  layoutBrillouin2DLabels,
+  type Brillouin2DLabelColors,
   type Brillouin2DModel,
   type FoldedPiece2D,
   type KAnalysis2D
@@ -29,6 +30,15 @@ import { strings as s } from './strings'
 const RECIP = DERIVED_TONES.reciprocal.color
 const K_COLOR = QUANTITIES.k.color
 const K_PRIME = DERIVED_TONES.kPrime.color
+
+const LABEL_COLORS: Brillouin2DLabelColors = {
+  origin: TOKENS.muted,
+  zone1: TOKENS.text,
+  zoneOther: TOKENS.textSoft,
+  k: K_COLOR,
+  kPrime: K_PRIME,
+  reciprocal: RECIP
+}
 
 /** Tinte delle zone 1…4: solo toni derivati/neutri del tema (nessun colore di grandezza nuovo). */
 function zoneStyle(zoneIndex: number): { fill: string; fillAlpha: number } {
@@ -59,7 +69,7 @@ export interface Brillouin2DViewProps {
 
 export function Brillouin2DView(props: Brillouin2DViewProps): JSX.Element {
   const { model, kAnalysis, foldZone, foldedPieces, foldProgress, highlight, onDragK } = props
-  const { windowHalf, zones, braggLines, recipPoints, zoneAreaExpected } = model
+  const { windowHalf, zones, braggLines, recipPoints } = model
   const { k, hits } = kAnalysis
 
   const fitTo = useMemo<Vec2[]>(
@@ -178,7 +188,7 @@ export function Brillouin2DView(props: Brillouin2DViewProps): JSX.Element {
     return pts
   }, [recipPoints, hits])
 
-  // Vettori: k (giallo), ed eventualmente G + (−G tratteggiato) + k′ = k − G (ambra) su un piano di Bragg
+  // Vettori senza etichette interne: tutte le etichette passano per `layoutBrillouin2DLabels` senza collisioni
   const vectors = useMemo<Vector2D[]>(() => {
     const out: Vector2D[] = []
     const primaryHit = hits[0]
@@ -188,7 +198,6 @@ export function Brillouin2DView(props: Brillouin2DViewProps): JSX.Element {
           id: 'G',
           to: primaryHit.line.g,
           color: RECIP,
-          label: 'G',
           width: 2.1,
           quantity: 'a'
         },
@@ -206,14 +215,16 @@ export function Brillouin2DView(props: Brillouin2DViewProps): JSX.Element {
           id: 'kPrime',
           to: primaryHit.kPrime,
           color: K_PRIME,
-          label: "k'",
           width: 2.3,
           quantity: 'k'
         }
       )
     } else if (isFolding && kAnalysis.zoneIndex === foldZone) {
-      const kFolded = sub2(k, scale2(kAnalysis.folded.g, foldProgress))
-      if (norm2(sub2(k, kFolded)) > 1e-4) {
+      const kFolded = [
+        k[0] - kAnalysis.folded.g[0] * foldProgress,
+        k[1] - kAnalysis.folded.g[1] * foldProgress
+      ] as const
+      if (Math.hypot(k[0] - kFolded[0], k[1] - kFolded[1]) > 1e-4) {
         out.push({
           id: 'kFolded',
           to: kFolded,
@@ -221,7 +232,6 @@ export function Brillouin2DView(props: Brillouin2DViewProps): JSX.Element {
           dashed: true,
           width: 1.8,
           opacity: 0.85,
-          label: foldProgress > 0.85 ? 'k - G' : undefined,
           quantity: 'k'
         })
       }
@@ -230,65 +240,17 @@ export function Brillouin2DView(props: Brillouin2DViewProps): JSX.Element {
       id: 'k',
       to: k,
       color: K_COLOR,
-      label: 'k',
       width: 2.5,
       quantity: 'k'
     })
     return out
   }, [k, hits, isFolding, kAnalysis.zoneIndex, kAnalysis.folded.g, foldZone, foldProgress])
 
-  // Numeri delle zone 1…n sui pezzi abbastanza grandi + etichetta O all'origine
-  const labels = useMemo<Label2D[]>(() => {
-    const out: Label2D[] = [
-      {
-        id: 'origin-O',
-        at: [0, 0],
-        text: 'O',
-        color: TOKENS.muted,
-        size: 12,
-        italic: true,
-        dx: -11,
-        dy: 12,
-        backdrop: false
-      }
-    ]
-    if (foldProgress > 0.35) return out
-
-    const minPieceArea = 0.024 * zoneAreaExpected
-    const minDist = Math.min(norm2(model.recip.a1), norm2(model.recip.a2))
-    for (const z of zones) {
-      if (z.index === 1) {
-        // Sposta leggermente '1' dall'origine O per non sovrapporsi al punto O o alla coda di k
-        out.push({
-          id: 'lbl-z1',
-          at: [-0.22 * minDist, -0.22 * minDist],
-          text: '1',
-          color: TOKENS.text,
-          size: 12,
-          bold: true,
-          backdrop: false,
-          quantity: 'a'
-        })
-        continue
-      }
-      z.pieces.forEach((poly, i) => {
-        const info = pieceLabelPoint(poly)
-        if (info.area < minPieceArea) return
-        if (Math.abs(info.at[0]) > windowHalf * 0.92 || Math.abs(info.at[1]) > windowHalf * 0.92) return
-        out.push({
-          id: `lbl-z${z.index}-${i}`,
-          at: info.at,
-          text: String(z.index),
-          color: TOKENS.textSoft,
-          size: 11,
-          bold: true,
-          backdrop: false,
-          quantity: 'a'
-        })
-      })
-    }
-    return out
-  }, [zones, foldProgress, zoneAreaExpected, model.recip.a1, model.recip.a2, windowHalf])
+  // Etichette anti-collisione: vettori (`k`, `k'`, `G`, `k − G`), `O` e numeri di zona `1…n`
+  const labels = useMemo<Label2D[]>(
+    () => layoutBrillouin2DLabels(model, kAnalysis, foldZone, foldProgress, LABEL_COLORS),
+    [model, kAnalysis, foldZone, foldProgress]
+  )
 
   const handles = useMemo<Handle2D[]>(
     () => [

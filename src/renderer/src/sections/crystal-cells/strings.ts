@@ -25,8 +25,8 @@ export const strings = {
     group: 'Vista',
     build: 'Prova a costruire la cella',
     ws3d: 'Wigner–Seitz in 3D',
-    buildTag: 'PROVA A COSTRUIRE LA CELLA',
-    ws3dTag: 'WIGNER–SEITZ IN 3D',
+    buildTag: 'Prova a costruire la cella',
+    ws3dTag: 'Wigner–Seitz in 3D',
     buildAria:
       'Motivo bidimensionale con la forma scelta, la sua origine trascinabile, i punti contati con i loro pesi e, dopo «Trasla», le copie traslate con vuoti e sovrapposizioni'
   },
@@ -91,6 +91,7 @@ export const strings = {
     },
     resetOrigin: 'Origine iniziale',
     resetOriginTitle: 'Riporta l’origine della forma nella posizione di partenza',
+    originHandle: 'Origine della forma',
     wsStep: 'Passo',
     wsStepDecrease: 'Passo precedente della costruzione',
     wsStepIncrease: 'Passo successivo della costruzione',
@@ -116,7 +117,8 @@ export const strings = {
     gap: 'vuoto',
     overlap: 'sovrapposizione',
     parallelogram: 'tratteggiato: parallelogramma di a₁, a₂, stessa area',
-    legend3D: 'facce azzurre: primi vicini · facce grigie: secondi vicini',
+    legend3D: (id: Lattice3DId): string =>
+      id === 'bcc' ? 'facce azzurre: primi vicini · facce grigie: secondi vicini' : 'facce azzurre: primi vicini',
     ws3dNames: { sc: 'cubo', bcc: 'ottaedro troncato', fcc: 'dodecaedro rombico' } satisfies Record<Lattice3DId, string>
   },
 
@@ -184,19 +186,20 @@ export const strings = {
   guide: {
     title: 'Guida',
     idea: [
-      `Una cella è una regione che, ripetuta solo per traslazione, riempie il piano senza vuoti né sovrapposizioni. La primitiva contiene un solo punto reticolare e ha area (in 3D volume) $${Om}$; la convenzionale ne contiene $m$ e ha $V = m${Om}$.`,
-      'La cella primitiva non è unica, il suo volume sì. La cella di Wigner–Seitz è la cella primitiva che ha tutta la simmetria del reticolo.'
+      `Una cella unitaria, ripetuta solo per traslazione, riempie lo spazio senza vuoti né sovrapposizioni. La cella primitiva contiene un solo punto reticolare e ha area (o volume) minimo $${Om}$; la convenzionale contiene $m$ punti e ha $V = m${Om}$, perché si trasla con un sottoreticolo.`,
+      'La cella primitiva non è unica, il suo volume sì. La cella di Wigner–Seitz racchiude i punti dello spazio più vicini a quel punto reticolare che a qualsiasi altro: per questo le celle di punti diversi non si sovrappongono e hanno tutta la simmetria del reticolo. La stessa costruzione nel reticolo reciproco darà la prima zona di Brillouin (capitolo «Reticolo reciproco e diffrazione»).'
     ],
     parameters: [
       `Scegli motivo e forma; trascina il cerchietto nell’origine della forma per spostarla. «Trasla per tutti gli R» copia la forma su ogni vettore $${R}$: in tinta le copie, in chiaro i vuoti, a righe le sovrapposizioni.`,
-      `Accanto ai punti contati c’è il loro peso: per le celle che riempiono il piano un vertice vale ¼, un lato ½, l’interno 1; nel triangolo si usa la frazione d’angolo (3×⅙). L’area della forma si confronta con $${Om2} = |${a1}\\times${a2}|$.`,
-      'La cella 2d×2d del «NaCl» 2D si trasla con il suo sottoreticolo (2d, 0), (0, 2d): contiene 2 punti e ha area 2Ω₂.',
-      `Nella vista 3D scegli SC, BCC o FCC; il lato $${A('a')}$ del cubo cambia $${Om} = |${a1}\\cdot(${a2}\\times${a3})|$ e il volume della cella di Wigner–Seitz, che restano uguali.`
+      `I punti sul bordo si contano per la frazione condivisa: nei parallelogrammi un vertice vale ¼, un lato ½, l’interno 1; nel triangolo si usa la frazione d’angolo ($3\\times\\tfrac16 = \\tfrac12$). L’area della forma si confronta con $${Om2} = |${a1}\\times${a2}|$.`,
+      `Nel «NaCl» 2D la cella convenzionale $2d\\times2d$ contiene 2 punti e ha area $2${Om2}$, quindi si trasla con il sottoreticolo $(2d, 0), (0, 2d)$ (con tutti gli $${R}$ si sovrappone).`,
+      `Nella vista 3D scegli SC, BCC o FCC e regola $${A('a')}$: cambiano $${Om} = |${a1}\\cdot(${a2}\\times${a3})|$ e il volume della cella di Wigner–Seitz, sempre uguali tra loro.`
     ],
     tryThis: [
-      'All’apertura premi «Trasla per tutti gli R»: il quadratino d×d copre solo metà del piano, come le caselle nere di una scacchiera. Passa al quadrato √2·d: ora il piano è coperto.',
-      'Scegli 2d×2d e poi «2d×2d traslata»: i vertici non stanno più sugli atomi, ma restano 2 Na + 2 Cl. Con «Tutti gli R» si vede perché va traslata con il sottoreticolo.',
-      'Obliquo con Wigner–Seitz: avanza i 4 passi; l’esagono ha la stessa area del parallelogramma tratteggiato. Nella vista 3D confronta BCC (8 + 6 facce) e FCC (12 facce).'
+      `All’apertura premi «Trasla per tutti gli R»: nel «NaCl» 2D, Na e Cl sono specie diverse ($\\text{Na} \\neq \\text{Cl}$), quindi $d$ non è una traslazione del reticolo. Traslato dei veri vettori $${R}$, il quadratino $d\\times d$ copre solo metà del piano a scacchiera e lascia vuoti inammissibili; passa al quadrato $\\sqrt{2}\\,d$ (1 punto) per coprirlo tutto.`,
+      'Con Esagonale scegli Triangolo e premi «Trasla per tutti gli R»: vale $3\\times\\tfrac16 = \\tfrac12$ punto e lascia vuoti i triangoli capovolti (servirebbe una rotazione di 180°, che non è una traslazione). Passa al Rombo: due triangoli formano una cella primitiva.',
+      'Nel «NaCl» 2D confronta $2d\\times2d$ e «$2d\\times2d$ traslata»: l’origine non deve stare su un atomo, restano comunque 2 Na + 2 Cl. Nell’Obliquo con Wigner–Seitz segui i 4 passi (area uguale al parallelogramma).',
+      'Nella vista 3D confronta FCC (12 primi vicini → dodecaedro rombico, volume $a^3/4$) e BCC (ottaedro troncato, volume $a^3/2$): per il BCC i soli primi vicini non bastano e servono anche i 6 secondi vicini, che tagliano le 6 facce quadrate.'
     ],
     details: [
       {

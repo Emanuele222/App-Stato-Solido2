@@ -12,12 +12,14 @@ import { WS_STEPS, type Lattice2DId } from './manifest'
 import {
   atomsInRect,
   basisFor,
-  formatFraction,
-  groupPieces,
-  nearestGroup,
+  layoutCellLabels,
   snapGrid,
   wsConstruction,
   type BasisAtom,
+  type CellLabelAtomInput,
+  type CellLabelPointInput,
+  type LabelCircleObstacle,
+  type LabelSegmentObstacle,
   type Rect,
   type ShapeAnalysis
 } from './model'
@@ -38,6 +40,8 @@ export interface BuildCellViewProps {
   /** Forma mostrata (interpolata, coordinate assolute). */
   readonly shape: readonly Vec2[]
   readonly shownOrigin: Vec2
+  /** Origine passata alla maniglia (interpolata nei cambi netti, immediata nel trascinamento). */
+  readonly handleOrigin?: Vec2
   /** Analisi della forma di arrivo: conteggi, traslazioni. */
   readonly analysis: ShapeAnalysis
   readonly translated: boolean
@@ -81,9 +85,10 @@ export function BuildCellView(props: BuildCellViewProps): JSX.Element {
   )
 
   const polygons: Polygon2D[] = []
-  const labels: Label2D[] = []
   const points: LatticePoint2D[] = []
   const vectors: Vector2D[] = []
+  const extraSegments: LabelSegmentObstacle[] = []
+  const extraCircles: LabelCircleObstacle[] = []
 
   // copie traslate: partono dalla forma e scorrono fino a R
   if (props.translated && showCell) {
@@ -123,11 +128,6 @@ export function BuildCellView(props: BuildCellViewProps): JSX.Element {
     cov.overlaps.forEach((g, i) =>
       polygons.push({ id: `ovl${i}`, vertices: g, fill: TOKENS.text, fillAlpha: 0.04, hatch: true, pickable: false })
     )
-    const cen = polygonCentroid(analysis.polygon)
-    const gap = nearestGroup(groupPieces(cov.gaps), cen, 0.2 * analysis.area)
-    if (gap) labels.push({ id: 'gapLabel', at: gap.centroid, text: s.scene.gap, color: TOKENS.text, size: 12, italic: false })
-    const ovl = nearestGroup(groupPieces(cov.overlaps), cen, 0.05 * analysis.area)
-    if (ovl) labels.push({ id: 'ovlLabel', at: ovl.centroid, text: s.scene.overlap, color: TOKENS.text, size: 12, italic: false })
   }
 
   // costruzione di Wigner–Seitz: segmenti verso i vicini, assi, punti medi
@@ -135,30 +135,39 @@ export function BuildCellView(props: BuildCellViewProps): JSX.Element {
     const lines = wsConstruction(l)
     const o = shownOrigin
     if (step >= 2) {
-      lines.forEach((ln, i) =>
+      lines.forEach((ln, i) => {
+        const to = add2(o, ln.g)
         polygons.push({
           id: `seg${i}`,
-          vertices: [o, add2(o, ln.g)],
+          vertices: [o, to],
           stroke: A_COLOR,
           strokeWidth: ln.relevant ? 1.6 : 1,
           opacity: ln.relevant ? (step >= WS_STEPS ? 0.55 : 0.95) : 0.35,
           quantity: 'a',
           pickable: false
         })
-      )
+        if (ln.relevant) extraSegments.push({ from: o, to, padPx: 2 })
+      })
     }
     if (step >= 3) {
       lines.forEach((ln, i) => {
+        const from = add2(o, ln.from)
+        const to = add2(o, ln.to)
+        const mid = add2(o, scale2(ln.g, 0.5))
         polygons.push({
           id: `bis${i}`,
-          vertices: [add2(o, ln.from), add2(o, ln.to)],
+          vertices: [from, to],
           stroke: ln.relevant ? TOKENS.text : TOKENS.dim,
           strokeWidth: ln.relevant ? 1.3 : 1,
           dashed: !ln.relevant,
           opacity: step >= WS_STEPS ? 0.6 : 1,
           pickable: false
         })
-        points.push({ p: add2(o, scale2(ln.g, 0.5)), radius: 2.4, color: ln.relevant ? TOKENS.text : TOKENS.dim })
+        points.push({ p: mid, radius: 2.4, color: ln.relevant ? TOKENS.text : TOKENS.dim })
+        if (ln.relevant) {
+          extraSegments.push({ from, to, padPx: 2 })
+          extraCircles.push({ p: mid, radiusPx: 5 })
+        }
       })
     }
     if (step >= WS_STEPS) {
@@ -188,14 +197,17 @@ export function BuildCellView(props: BuildCellViewProps): JSX.Element {
   }
 
   // atomi (sotto i punti contati)
+  const atomObstacles: CellLabelAtomInput[] = []
   for (const at of atoms) {
     const isCl = at.j === 1
     if (isCl && props.clAlpha < 0.02) continue
+    const rUnits = isCl ? props.radiusB : props.radiusA
+    atomObstacles.push({ p: at.p, radiusUnits: rUnits })
     points.push({
       id: at.id,
       p: at.p,
       species: at.species,
-      radiusUnits: isCl ? props.radiusB : props.radiusA,
+      radiusUnits: rUnits,
       opacity: isCl ? props.clAlpha : 1
     })
   }
@@ -204,31 +216,61 @@ export function BuildCellView(props: BuildCellViewProps): JSX.Element {
   if (isWs && step === 1) points.push({ p: shownOrigin, radius: 11, color: TOKENS.text, hollow: true, highlighted: true })
 
   // punti contati con il loro peso
+  const countedPoints: CellLabelPointInput[] = []
   if (props.settled && showCell) {
-    const mark = (p: Vec2, w: number, key: string, r: number): void => {
-      points.push({ p, radius: r, color: TOKENS.text, hollow: true, highlighted: true })
-      labels.push({ id: key, at: p, text: formatFraction(w), color: TOKENS.text, size: 12, dx: 13, dy: -11, italic: false })
-    }
     const unit = Math.max(1e-9, Math.hypot(props.window.xMax - props.window.xMin, props.window.yMax - props.window.yMin))
     const k = (p: Vec2): string => `${Math.round((p[0] / unit) * 1e4)}:${Math.round((p[1] / unit) * 1e4)}`
-    analysis.points.points.forEach((c) => mark(c.p, c.weight, `w${k(c.p)}`, 4))
-    analysis.cl?.points.forEach((c) => mark(c.p, c.weight, `wc${k(c.p)}`, 4))
+    analysis.points.points.forEach((c) => {
+      points.push({ p: c.p, radius: 4, color: TOKENS.text, hollow: true, highlighted: true })
+      countedPoints.push({ id: `w${k(c.p)}`, p: c.p, weight: c.weight, rimUnits: props.radiusA })
+    })
+    analysis.cl?.points.forEach((c) => {
+      points.push({ p: c.p, radius: 4, color: TOKENS.text, hollow: true, highlighted: true })
+      countedPoints.push({ id: `wc${k(c.p)}`, p: c.p, weight: c.weight, rimUnits: props.radiusB })
+    })
   }
 
-  // vettori primitivi
+  // vettori primitivi (etichette posizionate da layoutCellLabels, mai sotto maniglie o pesi)
   vectors.push(
-    { id: 'a1', to: l.a1, color: A_COLOR, label: 'a_1', width: 1.6, opacity: 0.85, quantity: 'a' },
-    { id: 'a2', to: l.a2, color: A_COLOR, label: 'a_2', width: 1.6, opacity: 0.85, quantity: 'a' }
+    { id: 'a1', to: l.a1, color: A_COLOR, width: 1.6, opacity: 0.85, quantity: 'a' },
+    { id: 'a2', to: l.a2, color: A_COLOR, width: 1.6, opacity: 0.85, quantity: 'a' }
   )
+
+  const handlePos = props.handleOrigin ?? shownOrigin
+
+  const labels: Label2D[] = layoutCellLabels({
+    lattice: l,
+    origin: handlePos,
+    polygon: props.settled ? analysis.polygon : shape,
+    showCell,
+    settled: props.settled,
+    window: props.window,
+    atoms: atomObstacles,
+    countedPoints,
+    coverage:
+      cov && props.translated && showCell
+        ? {
+            gaps: cov.gaps,
+            overlaps: cov.overlaps,
+            area: analysis.area,
+            gapText: s.scene.gap,
+            overlapText: s.scene.overlap
+          }
+        : null,
+    extraSegments,
+    extraCircles,
+    aColor: A_COLOR,
+    textColor: TOKENS.text
+  })
 
   // maniglia: origine della forma, agganciata alla griglia dei mezzi vettori (atomi e centri vuoti)
   const snapPoints = useMemo(() => snapGrid(target, big), [target, big])
   const handles: Handle2D[] = [
     {
       id: 'origin',
-      p: analysis.origin,
+      p: handlePos,
       color: A_COLOR,
-      ariaLabel: 'Origine della forma',
+      ariaLabel: s.params.originHandle,
       step: 0.1,
       snap: { points: snapPoints, tolerancePx: 10 },
       quantity: 'a'

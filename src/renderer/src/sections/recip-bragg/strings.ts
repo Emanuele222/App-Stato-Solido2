@@ -38,7 +38,7 @@ export const strings = {
     voltage: 'Tensione del tubo V',
     anodeGroup: 'Anodo',
     zLabel: 'Z (stima di Moseley)',
-    zTitle: 'Sposta solo la linea tratteggiata di Moseley: stima di E_Kα per un anodo qualsiasi, non cambia l’anodo del tubo',
+    zTitle: 'Sposta solo la linea tratteggiata di Moseley: stima di E(Kα) per un anodo qualsiasi, non cambia l’anodo del tubo',
     zDecrease: 'Diminuisci Z',
     zIncrease: 'Aumenta Z'
   },
@@ -172,6 +172,6 @@ export const strings = {
       }
     ],
     foot:
-      'Lo spettro del tubo è schematico, come la figura della dispensa: la forma del continuo è qualitativa, con √I in ordinata; la crescita delle righe con la tensione e la loro larghezza sono scelte dell’app. La soglia K del Mo non è data dalla dispensa: l’app usa come limite inferiore l’energia della riga Kβ (19,61 keV), perché la soglia vera è certamente più alta. La scansione usa pochi piani (2–12) perché la larghezza dei picchi si veda; nei cristalli veri sono migliaia. Con d piccola il disegno dei piani si ingrandisce (barra «1 Å»).'
+      'Lo spettro del tubo è schematico, come la figura della dispensa: la forma del continuo è qualitativa, con √I in ordinata; la crescita delle righe con la tensione e la loro larghezza sono scelte dell’app. La soglia K del Mo non è data dalla dispensa: l’app usa come limite inferiore l’energia della riga $K_\\beta$ (19,61 keV), perché la soglia vera è certamente più alta. La scansione usa pochi piani (2–12) perché la larghezza dei picchi si veda; nei cristalli veri sono migliaia. Con d piccola il disegno dei piani si ingrandisce (barra «1 Å»).'
   } satisfies GuideContent
 } as const

@@ -1,6 +1,6 @@
 /**
  * Manifest della sezione «Reticoli cubici ed esagonale compatto»
- * (dispensa «Struttura cristallina» §7 r. 592–741, §8 r. 744–880, §9 r. 884–972).
+ * (dispensa «Struttura cristallina» §7–§9).
  */
 import { IDEAL_C_OVER_A, type Centering, type CrystalSystem } from '../../physics'
 import type { QuantityId } from '../../ui/theme'
@@ -12,7 +12,7 @@ export type ParamId = 'a' | 'rFactor' | 'cOverA'
 export interface ParamSpec {
   readonly id: ParamId
   readonly symbol: string
-  readonly quantity: QuantityId
+  readonly quantity?: QuantityId
   readonly unit: string
   readonly min: number
   readonly max: number
@@ -49,52 +49,40 @@ export interface CubicHcpPreset {
   readonly structure: StructureKind
   /** Costante reticolare a in Å se data dalla dispensa; assente per Po, Co, Ti, Be, Zn e per i reticoli geometrici. */
   readonly a?: number
-  /** c in Å (solo Mg di E26). */
+  /** c in Å (solo Mg). */
   readonly c?: number
   /** Rapporto c/a (esagonale semplice e HCP). */
   readonly cOverA?: number
   /** Simbolo chimico mostrato nella scheda valori. */
   readonly symbol?: string
-  /** Condizioni di misura (es. «a 4,2 K»). */
-  readonly note?: string
-  /** Riferimento alla dispensa. */
-  readonly source: string
 }
 
 /**
- * Preset della sezione dai valori delle tabelle §8 (r. 758, 875–880) e §9 (r. 953–963),
- * più Mg da E26 (r. 3213, 3432–3437).
+ * Preset della sezione dai valori delle tabelle §8 e §9 della dispensa (più Mg).
+ * Etichette, note di misura e fonti stanno in `strings.ts`.
  */
 export const PRESETS: readonly CubicHcpPreset[] = [
-  // FCC (r. 876–878)
-  { id: 'cu', structure: 'fcc', a: 3.61, symbol: 'Cu', source: 'tabella r. 876' },
-  { id: 'al', structure: 'fcc', a: 4.05, symbol: 'Al', source: 'tabella r. 877 (altrove 4,0496 e 4,0495 Å)' },
-  { id: 'au', structure: 'fcc', a: 4.08, symbol: 'Au', source: 'tabella r. 877' },
-  { id: 'ar', structure: 'fcc', a: 5.26, symbol: 'Ar', note: 'a 4,2 K', source: 'tabella r. 878' },
-  // BCC (r. 878–880)
-  { id: 'fe', structure: 'bcc', a: 2.87, symbol: 'Fe', source: 'tabella r. 878' },
-  { id: 'w', structure: 'bcc', a: 3.16, symbol: 'W', source: 'tabella r. 879 (E25 ricava 3,165 Å)' },
-  { id: 'na', structure: 'bcc', a: 4.23, symbol: 'Na', note: 'a 5 K', source: 'tabella r. 880' },
-  { id: 'cs', structure: 'bcc', a: 6.05, symbol: 'Cs', note: 'a 78 K', source: 'tabella r. 879' },
-  // SC (r. 761–762: nessun valore numerico di a nella dispensa)
-  { id: 'po', structure: 'sc', symbol: 'Po', source: 'r. 761–762 (senza valore numerico di a)' },
-  // HCP (r. 953–954 e E26)
-  {
-    id: 'mg',
-    structure: 'hcp',
-    a: 3.21,
-    c: 5.21,
-    cOverA: 5.21 / 3.21,
-    symbol: 'Mg',
-    source: 'E26 r. 3213 (a = 3,21 Å, c = 5,21 Å → c/a = 1,623; tabella r. 953 dà c/a = 1,62)'
-  },
-  { id: 'co', structure: 'hcp', cOverA: 1.62, symbol: 'Co', source: 'tabella r. 953 (solo c/a)' },
-  { id: 'ti', structure: 'hcp', cOverA: 1.59, symbol: 'Ti', source: 'tabella r. 953 (solo c/a)' },
-  { id: 'be', structure: 'hcp', cOverA: 1.58, symbol: 'Be', source: 'tabella r. 954 (solo c/a)' },
-  { id: 'zn', structure: 'hcp', cOverA: 1.86, symbol: 'Zn', source: 'tabella r. 954 (solo c/a)' },
-  // Esagonale semplice (§9 r. 960–963)
-  { id: 'hex-ca', structure: 'hex', cOverA: 1.0, source: '§9 r. 962–963 (c = a)' },
-  { id: 'hex-ideal', structure: 'hex', cOverA: IDEAL_C_OVER_A, source: '§9 r. 960–961 (c = √(8/3)·a)' }
+  // FCC (§8)
+  { id: 'cu', structure: 'fcc', a: 3.61, symbol: 'Cu' },
+  { id: 'al', structure: 'fcc', a: 4.05, symbol: 'Al' },
+  { id: 'au', structure: 'fcc', a: 4.08, symbol: 'Au' },
+  { id: 'ar', structure: 'fcc', a: 5.26, symbol: 'Ar' },
+  // BCC (§8)
+  { id: 'fe', structure: 'bcc', a: 2.87, symbol: 'Fe' },
+  { id: 'w', structure: 'bcc', a: 3.16, symbol: 'W' },
+  { id: 'na', structure: 'bcc', a: 4.23, symbol: 'Na' },
+  { id: 'cs', structure: 'bcc', a: 6.05, symbol: 'Cs' },
+  // SC (§8: nessun valore numerico di a nella dispensa)
+  { id: 'po', structure: 'sc', symbol: 'Po' },
+  // HCP (§9)
+  { id: 'mg', structure: 'hcp', a: 3.21, c: 5.21, cOverA: 5.21 / 3.21, symbol: 'Mg' },
+  { id: 'co', structure: 'hcp', cOverA: 1.62, symbol: 'Co' },
+  { id: 'ti', structure: 'hcp', cOverA: 1.59, symbol: 'Ti' },
+  { id: 'be', structure: 'hcp', cOverA: 1.58, symbol: 'Be' },
+  { id: 'zn', structure: 'hcp', cOverA: 1.86, symbol: 'Zn' },
+  // Esagonale semplice (§9)
+  { id: 'hex-ca', structure: 'hex', cOverA: 1.0 },
+  { id: 'hex-ideal', structure: 'hex', cOverA: IDEAL_C_OVER_A }
 ]
 
 export const INITIAL_PRESET: PresetId = 'cu'

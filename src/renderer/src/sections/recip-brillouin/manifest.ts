@@ -26,7 +26,7 @@ export interface Lattice2DPreset {
  * riprendono le proporzioni della sezione «Il reticolo reciproco».
  */
 export const PRESETS_2D: readonly Lattice2DPreset[] = [
-  { id: 'square', label: 'Quadrato (E33)', ratio: 1, phiDeg: 90 },
+  { id: 'square', label: 'Quadrato', ratio: 1, phiDeg: 90 },
   { id: 'rectangular', label: 'Rettangolare (b = 0,60 a)', ratio: 0.6, phiDeg: 90 },
   { id: 'hexagonal', label: 'Esagonale (120°)', ratio: 1, phiDeg: 120 },
   {

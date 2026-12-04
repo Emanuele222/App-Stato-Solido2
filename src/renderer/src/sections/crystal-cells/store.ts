@@ -85,14 +85,16 @@ export const useCellsStore = create<CellsState>()((set, get) => ({
     if (st.lattice2d === id) return
     const shapes = SHAPES_BY_LATTICE[id]
     const shape = shapes.includes(st.shape) ? st.shape : 'primitive'
+    const startObliqueWs = id === 'oblique' && shape === 'ws'
     set({
       lattice2d: id,
       shape,
       offset: [0, 0],
       transition: 'glide',
       allR: false,
+      translated: startObliqueWs ? false : st.translated,
       translateSeq: st.translateSeq + 1,
-      wsStep: WS_STEPS,
+      wsStep: startObliqueWs ? 1 : WS_STEPS,
       pulse: { quantities: ['a'], seq: (st.pulse?.seq ?? 0) + 1 }
     })
   },

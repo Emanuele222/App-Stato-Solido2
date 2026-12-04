@@ -46,6 +46,7 @@ export interface CubicHcpState {
   readonly hasRealA: boolean
   readonly rFactor: number
   readonly cOverA: number
+  readonly transition: 'follow' | 'glide'
   readonly showFirstNeighbors: boolean
   readonly showSecondNeighbors: boolean
   readonly showPrimitiveCell: boolean
@@ -90,6 +91,7 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
   hasRealA: true,
   rFactor: INITIAL_R_FACTOR,
   cOverA: INITIAL_C_OVER_A,
+  transition: 'glide',
   showFirstNeighbors: false,
   showSecondNeighbors: false,
   showPrimitiveCell: false,
@@ -103,14 +105,19 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
   pulse: null,
 
   setView(v) {
-    if (get().view === v) return
-    set({ view: v, show14Lattices: false })
+    const st = get()
+    if (st.view === v) return
+    if (v === 'stack' && st.structure === 'hex' && st.cOverA < 1.2) {
+      set({ view: v, show14Lattices: false, cOverA: IDEAL_C_OVER_A, presetId: null, transition: 'glide' })
+      return
+    }
+    set({ view: v, show14Lattices: false, transition: 'glide' })
   },
 
   selectStructure(kind) {
     const presetId = DEFAULT_PRESET_FOR_STRUCTURE[kind]
     get().selectPreset(presetId)
-    set({ show14Lattices: false })
+    set({ show14Lattices: false, transition: 'glide' })
   },
 
   selectPreset(id) {
@@ -119,7 +126,8 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
       set({
         presetId: null,
         hasRealA: true,
-        show14Lattices: false
+        show14Lattices: false,
+        transition: 'glide'
       })
       return
     }
@@ -136,6 +144,7 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
       cOverA,
       pickedKey: null,
       show14Lattices: false,
+      transition: 'glide',
       pulse: pulseFor(st.pulse, 'a')
     })
   },
@@ -146,13 +155,14 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
     const v = clamp(value, spec.min, spec.max)
     const st = get()
     if (id === 'a') {
-      set({ a: v, hasRealA: true, presetId: null, pulse: pulseFor(st.pulse, 'a') })
+      set({ a: v, hasRealA: true, presetId: null, transition: 'follow', pulse: pulseFor(st.pulse, 'a') })
     } else if (id === 'rFactor') {
-      set({ rFactor: v, pulse: pulseFor(st.pulse, 'rAtom') })
+      set({ rFactor: v, transition: 'follow', pulse: pulseFor(st.pulse, 'rAtom') })
     } else {
       set({
         cOverA: v,
         presetId: st.structure === 'hcp' || st.structure === 'hex' ? null : st.presetId,
+        transition: 'follow',
         pulse: pulseFor(st.pulse, 'a')
       })
     }
@@ -160,6 +170,7 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
 
   setCOverAValue(value) {
     get().setParam('cOverA', value)
+    set({ transition: 'glide' })
   },
 
   toggleFirstNeighbors() {
@@ -186,29 +197,41 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
     const layers = get().layers
     if (layers.length >= MAX_STACK_LAYERS) return
     if (layers[layers.length - 1] === letter) return
-    set({ layers: [...layers, letter] })
+    set({ layers: [...layers, letter], transition: 'glide' })
   },
 
   removeLastLayer() {
     const layers = get().layers
     if (layers.length <= 1) return
-    set({ layers: layers.slice(0, -1) })
+    set({ layers: layers.slice(0, -1), transition: 'glide' })
   },
 
   resetLayers() {
-    set({ layers: ['A'] })
+    set({ layers: ['A'], transition: 'glide' })
   },
 
   setStackPreset(kind) {
+    const st = get()
+    const clearPreset = st.structure === 'hcp' || st.structure === 'hex'
     if (kind === 'hcp') {
-      set({ layers: ['A', 'B', 'A', 'B'] })
+      set({
+        layers: ['A', 'B', 'A', 'B'],
+        cOverA: IDEAL_C_OVER_A,
+        transition: 'glide',
+        ...(clearPreset ? { presetId: null } : {})
+      })
     } else {
-      set({ layers: ['A', 'B', 'C', 'A', 'B', 'C'], cOverA: IDEAL_C_OVER_A })
+      set({
+        layers: ['A', 'B', 'C', 'A', 'B', 'C'],
+        cOverA: IDEAL_C_OVER_A,
+        transition: 'glide',
+        ...(clearPreset ? { presetId: null } : {})
+      })
     }
   },
 
   toggle14Lattices() {
-    set((s) => ({ show14Lattices: !s.show14Lattices }))
+    set((s) => ({ show14Lattices: !s.show14Lattices, transition: 'glide' }))
   },
 
   selectBravais14(id) {
@@ -217,7 +240,8 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
     set({
       bravais14Id: id,
       bravais14Params: BRAVAIS_14_DEFAULTS[entry.system],
-      show14Lattices: true
+      show14Lattices: true,
+      transition: 'glide'
     })
   },
 
@@ -242,7 +266,7 @@ export const useCubicHcpStore = create<CubicHcpState>()((set, get) => ({
       gamma: next.gammaDeg * DEG
     })
     if (!cellAnglesValid(constrained)) return
-    set({ bravais14Params: next })
+    set({ bravais14Params: next, transition: 'follow' })
   },
 
   setHighlight(q) {

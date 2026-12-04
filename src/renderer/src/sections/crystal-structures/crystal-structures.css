@@ -1,0 +1,310 @@
+/* Stili della sezione «Reticolo + base: le strutture»: solo variabili del tema, zero hex. */
+
+.stage:has(.struct-stage) .scene {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-height: 740px) and (min-width: 900px) {
+  .stage:has(.struct-stage) .scene {
+    grid-template-rows: minmax(300px, 1fr);
+  }
+}
+
+.struct-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+}
+
+.struct-topstrip {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.struct-canvas-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+  min-width: 0;
+}
+
+.struct-canvas-wrap > .crystal3d {
+  position: absolute;
+  inset: 0;
+}
+
+/* barra strumenti */
+.struct-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+}
+
+.struct-chip {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.struct-chip-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.struct-chip-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+.struct-status {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 4px 10px 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.struct-status-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* spia simmetria in Vista 2 */
+.struct-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.struct-lamp-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--dim);
+}
+
+.struct-lamp.is-on {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.struct-lamp.is-on .struct-lamp-dot {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+/* cursore neutro per u della wurtzite */
+.struct-param-neutral {
+  --q: var(--text-soft);
+}
+
+.struct-param-neutral.is-active {
+  border-color: var(--text);
+}
+
+/* parametri sotto la scena */
+.stage:has(.struct-params-wrap) .params {
+  padding: 7px 14px 9px;
+}
+
+.struct-params-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.struct-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+}
+
+.struct-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.struct-pills .tool-toggle {
+  padding: 3px 9px;
+  font-size: 11.5px;
+}
+
+.struct-row-top .preset {
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 2px 4px;
+}
+
+.struct-row-top .preset select {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.struct-row-basis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.struct-control-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.struct-group-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-right: 3px;
+}
+
+.struct-mini-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.struct-mini-btn:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.struct-mini-btn[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--text-soft);
+}
+
+.struct-row-sliders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px 12px;
+}
+
+.struct-row-sliders .param {
+  flex: 1 1 200px;
+  max-width: 310px;
+}
+
+.struct-a-symbolic {
+  flex: 1 1 210px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 5px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.struct-u-wrap {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.struct-u-wrap .param {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: none;
+}
+
+.struct-u-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 8px;
+}
+
+.struct-u-mark {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 1px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.struct-u-mark:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.struct-u-mark.is-ideal {
+  border-color: color-mix(in srgb, var(--text-soft) 50%, var(--line));
+}
+
+.struct-u-mark.is-active {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--text);
+}
+
+.struct-row-sym-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.struct-formula-panel .values {
+  grid-template-columns: minmax(78px, 108px) minmax(0, 1fr);
+}
+
+.struct-formula-panel .values .note {
+  display: block;
+}

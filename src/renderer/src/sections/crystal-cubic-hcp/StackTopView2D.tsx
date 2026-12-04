@@ -62,7 +62,7 @@ export function StackTopView2D({ layers, canAdd, onAddLayer }: StackTopView2DPro
         onClick={clickable ? () => onAddLayer(letter) : undefined}
         role={clickable ? 'button' : undefined}
         tabIndex={clickable && idx === 0 ? 0 : undefined}
-        aria-label={clickable && idx === 0 ? `Aggiungi strato in ${letter}` : undefined}
+        aria-label={clickable && idx === 0 ? s.stack.addLayerAria(letter) : undefined}
         onKeyDown={
           clickable && idx === 0
             ? (e) => {

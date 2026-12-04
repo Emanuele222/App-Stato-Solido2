@@ -1,6 +1,5 @@
 /**
- * Sezione «Reticoli cubici ed esagonale compatto» (Cristallografia, incarico 21 / Gemini 18).
- * Dispensa «Struttura cristallina» §7 (r. 592–741), §8 (r. 744–880), §9 (r. 884–972).
+ * Sezione «Reticoli cubici ed esagonale compatto» (Cristallografia, dispensa §7–§9).
  *
  * Due viste principali + strumento compatto:
  * 1. «Cella e sfere» (CrystalViewer3D): SC, BCC, FCC, esagonale semplice, HCP;
@@ -10,13 +9,15 @@
  *    e cursore c/a con i segni dei metalli reali.
  * Strumento opzionale: «14 reticoli» (galleria dei 7 sistemi e 14 reticoli di Bravais).
  */
-import { useMemo, type JSX } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react'
 import { IDEAL_C_OVER_A } from '../../physics'
-import { Panel, ParamSlider, PresetMenu, ToolToggle } from '../../ui/controls'
+import { Panel, PresetMenu, ToolToggle } from '../../ui/controls'
 import { formatNumber } from '../../ui/format'
 import { GuidePanel } from '../../ui/GuidePanel'
-import { GLIDE, useTweened } from '../../ui/motion'
+import { FOLLOW, GLIDE } from '../../ui/motion'
 import { SceneView, SectionLayout } from '../../ui/shell'
+import { Tex } from '../../ui/tex'
+import { isQuantityId, type QuantityId } from '../../ui/theme'
 import { CrystalViewer3D } from '../../viz/CrystalViewer3D'
 import { LiveFormula } from '../../viz/LiveFormula'
 import { Bravais14Bar } from './Bravais14Bar'
@@ -29,6 +30,7 @@ import {
   PARAMS,
   PRESETS,
   type LayerLetter,
+  type ParamId,
   type PresetId,
   type StructureKind
 } from './manifest'
@@ -39,6 +41,7 @@ import {
   buildStackScene,
   recognizeStacking
 } from './model'
+import { SectionSlider } from './SectionSlider'
 import { StackTopView2D } from './StackTopView2D'
 import { useCubicHcpStore } from './store'
 import { strings as s } from './strings'
@@ -46,19 +49,78 @@ import './crystal-cubic-hcp.css'
 
 const PRESET_OPTIONS = PRESETS.map((p) => ({ id: p.id, label: s.params.presets[p.id] }))
 const STRUCTURES: readonly StructureKind[] = ['sc', 'bcc', 'fcc', 'hex', 'hcp']
+// vista iniziale di Impilamento quando si usa «Vista iniziale»
+const VISTA2_VIEW = { azimuth: 0.42, polar: 1.12 }
+
+function isCElement(el: Element): boolean {
+  if (el.getAttribute('data-q') !== 'a') return false
+  return (el.textContent ?? '').replace(/[\s\u200B]+/g, '') === 'c'
+}
 
 export function CubicHcpSection(): JSX.Element {
   const st = useCubicHcpStore()
   const setHighlight = st.setHighlight
+  const viewerTransition = st.transition === 'glide' ? GLIDE : FOLLOW
 
-  // interpolazione fluida dei parametri numerici (rispetta prefers-reduced-motion dentro useTweened)
-  const shown = useTweened({ a: st.a, rFactor: st.rFactor, cOverA: st.cOverA }, GLIDE)
+  const [hoveredSlider, setHoveredSlider] = useState<ParamId | null>(null)
+  const [asideHoverC, setAsideHoverC] = useState(false)
+  const asideHoverCRef = useRef(false)
+  const asideRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setHoveredSlider(null)
+    asideHoverCRef.current = false
+    setAsideHoverC(false)
+  }, [st.view, st.show14Lattices, st.structure])
+
+  const handleFormulaHighlight = useCallback(
+    (q: QuantityId | null) => {
+      if (asideHoverCRef.current) return
+      setHighlight(q)
+    },
+    [setHighlight]
+  )
+
+  const onAsideOverCapture = (e: PointerEvent<HTMLDivElement>): void => {
+    const term = (e.target as Element).closest?.('[data-q]')
+    if (term && asideRef.current?.contains(term)) {
+      if (isCElement(term)) {
+        asideHoverCRef.current = true
+        setAsideHoverC(true)
+        if (st.highlight !== null) setHighlight(null)
+        return
+      }
+      const q = term.getAttribute('data-q')
+      asideHoverCRef.current = false
+      setAsideHoverC(false)
+      if (isQuantityId(q) && st.highlight !== q) setHighlight(q)
+      return
+    }
+    asideHoverCRef.current = false
+    setAsideHoverC(false)
+  }
+
+  const onAsideLeave = (): void => {
+    asideHoverCRef.current = false
+    setAsideHoverC(false)
+    if (st.highlight !== null) setHighlight(null)
+  }
+
+  useEffect(() => {
+    const root = asideRef.current
+    if (!root) return
+    const activeC = asideHoverC || hoveredSlider === 'cOverA'
+    root.classList.toggle('cubic-has-sub-hl', activeC)
+    root.querySelectorAll<HTMLElement>('[data-q]').forEach((el) => {
+      el.classList.toggle('is-sub-on', activeC && isCElement(el))
+    })
+  }, [asideHoverC, hoveredSlider, st.view, st.show14Lattices, st.structure])
+
+  const setSliderHover = (id: ParamId) => (on: boolean): void => {
+    setHoveredSlider((prev) => (on ? id : prev === id ? null : prev))
+  }
 
   const analysis = useMemo(
-    () => analyzeStructure(st.structure, shown.a, shown.cOverA, shown.rFactor),
-    [st.structure, shown.a, shown.cOverA, shown.rFactor]
-  )
-  const targetAnalysis = useMemo(
     () => analyzeStructure(st.structure, st.a, st.cOverA, st.rFactor),
     [st.structure, st.a, st.cOverA, st.rFactor]
   )
@@ -79,22 +141,21 @@ export function CubicHcpSection(): JSX.Element {
     () => BRAVAIS_14_ORDER.find((e) => e.id === st.bravais14Id) ?? BRAVAIS_14_ORDER[0],
     [st.bravais14Id]
   )
-  const bravaisShown = useTweened(st.bravais14Params, GLIDE)
   const bravais3D = useMemo(
     () =>
       buildBravais14Scene(
         bravaisEntry.system,
         bravaisEntry.centering,
         DISPLAY_A_FALLBACK,
-        bravaisShown,
+        st.bravais14Params,
         st.showPrimitiveCell
       ),
-    [bravaisEntry, bravaisShown, st.showPrimitiveCell]
+    [bravaisEntry, st.bravais14Params, st.showPrimitiveCell]
   )
 
   const stack3D = useMemo(
-    () => buildStackScene(st.layers, DISPLAY_A_FALLBACK, shown.cOverA),
-    [st.layers, shown.cOverA]
+    () => buildStackScene(st.layers, DISPLAY_A_FALLBACK, st.cOverA),
+    [st.layers, st.cOverA]
   )
   const stackRecognition = useMemo(() => recognizeStacking(st.layers), [st.layers])
 
@@ -104,8 +165,9 @@ export function CubicHcpSection(): JSX.Element {
   }, [stackRecognition.kind, st.cOverA])
 
   const activePreset = st.presetId ? PRESETS.find((p) => p.id === st.presetId) ?? null : null
+  const activePresetNote = activePreset ? s.params.presetNotes[activePreset.id] : undefined
   const presetNote = activePreset
-    ? [activePreset.note, activePreset.source].filter(Boolean).join(' · ')
+    ? [activePresetNote, s.params.presetSources[activePreset.id]].filter(Boolean).join(' · ')
     : undefined
 
   // ── barra degli strumenti ──
@@ -213,7 +275,7 @@ export function CubicHcpSection(): JSX.Element {
           </div>
           <div className="cubic-sliders-row">
             {st.hasRealA ? (
-              <ParamSlider
+              <SectionSlider
                 quantity={aSpec.quantity}
                 symbol={aSpec.symbol}
                 label={s.params.aLabel}
@@ -223,14 +285,15 @@ export function CubicHcpSection(): JSX.Element {
                 step={aSpec.step}
                 unit={aSpec.unit}
                 digits={aSpec.digits}
-                active={st.highlight === aSpec.quantity}
+                active={hoveredSlider === 'a' || (hoveredSlider === null && !asideHoverC && st.highlight === aSpec.quantity)}
                 onChange={(v) => st.setParam('a', v)}
                 onHighlight={setHighlight}
+                onHover={setSliderHover('a')}
               />
             ) : (
               <div className="cubic-a-symbolic">{s.params.aSymbolicNote}</div>
             )}
-            <ParamSlider
+            <SectionSlider
               quantity={rSpec.quantity}
               symbol={rSpec.symbol}
               label={s.params.rFactorLabel}
@@ -240,13 +303,14 @@ export function CubicHcpSection(): JSX.Element {
               step={rSpec.step}
               unit={rSpec.unit}
               digits={rSpec.digits}
-              active={st.highlight === rSpec.quantity}
+              active={hoveredSlider === 'rFactor' || (hoveredSlider === null && st.highlight === rSpec.quantity)}
               onChange={(v) => st.setParam('rFactor', v)}
               onHighlight={setHighlight}
+              onHover={setSliderHover('rFactor')}
             />
             {(st.structure === 'hex' || st.structure === 'hcp') && (
               <div className="cubic-ca-wrap">
-                <ParamSlider
+                <SectionSlider
                   quantity={caSpec.quantity}
                   symbol={caSpec.symbol}
                   label={s.params.cOverALabel}
@@ -256,16 +320,16 @@ export function CubicHcpSection(): JSX.Element {
                   step={caSpec.step}
                   unit={caSpec.unit}
                   digits={caSpec.digits}
-                  active={st.highlight === caSpec.quantity}
+                  active={hoveredSlider === 'cOverA' || asideHoverC}
                   onChange={(v) => st.setParam('cOverA', v)}
-                  onHighlight={setHighlight}
+                  onHover={setSliderHover('cOverA')}
                 />
                 <div className="cubic-ca-marks" role="group" aria-label={s.params.cOverAMarkersLabel}>
                   {C_OVER_A_MARKERS.map((m) => (
                     <button
                       key={m.id}
                       type="button"
-                      className={'cubic-ca-mark' + (m.ideal ? ' is-ideal' : '') + (Math.abs(st.cOverA - m.value) < 0.002 ? ' is-active' : '')}
+                      className={'cubic-ca-mark' + (m.ideal ? ' is-ideal' : '') + (Math.abs(st.cOverA - m.value) < 0.005 ? ' is-active' : '')}
                       onClick={() => st.setCOverAValue(m.value)}
                     >
                       {m.label}
@@ -310,7 +374,7 @@ export function CubicHcpSection(): JSX.Element {
           {stackRecognition.kind === 'fcc' ? (
             <div className="cubic-fcc-ca-note">{s.stack.fccCAWarning}</div>
           ) : (
-            <ParamSlider
+            <SectionSlider
               quantity={caSpec.quantity}
               symbol={caSpec.symbol}
               label={s.params.cOverALabel}
@@ -320,9 +384,9 @@ export function CubicHcpSection(): JSX.Element {
               step={caSpec.step}
               unit={caSpec.unit}
               digits={caSpec.digits}
-              active={st.highlight === caSpec.quantity}
+              active={hoveredSlider === 'cOverA' || asideHoverC}
               onChange={(v) => st.setParam('cOverA', v)}
-              onHighlight={setHighlight}
+              onHover={setSliderHover('cOverA')}
             />
           )}
           <div className="cubic-ca-marks" role="group" aria-label={s.params.cOverAMarkersLabel}>
@@ -333,7 +397,7 @@ export function CubicHcpSection(): JSX.Element {
                 className={
                   'cubic-ca-mark' +
                   (m.ideal ? ' is-ideal' : '') +
-                  (Math.abs((stackRecognition.kind === 'fcc' ? IDEAL_C_OVER_A : st.cOverA) - m.value) < 0.002 ? ' is-active' : '')
+                  (Math.abs((stackRecognition.kind === 'fcc' ? IDEAL_C_OVER_A : st.cOverA) - m.value) < 0.005 ? ' is-active' : '')
                 }
                 onClick={() => {
                   if (stackRecognition.kind === 'fcc' && !m.ideal) {
@@ -353,60 +417,69 @@ export function CubicHcpSection(): JSX.Element {
   // ── scena ──
   const scene =
     st.view === 'cell' ? (
-      <SceneView tag={s.views.cellTag} hint={st.show14Lattices ? s.bravais14.constraints[bravaisEntry.system] : undefined}>
+      <SceneView tag={s.views.cellTag}>
         <div className="cubic-stage">
-          <CrystalViewer3D
-            scene={st.show14Lattices ? bravais3D.scene : cell3D.scene}
-            frame={st.show14Lattices ? bravais3D.frame : cell3D.frame}
-            labels={{
-              ariaLabel: s.views.cellAria,
-              ...s.viewerLabels
-            }}
-            highlight={st.highlight}
-            onPick={(id) => {
-              if (!st.show14Lattices && id && id.startsWith('at:')) st.setPickedKey(id)
-            }}
-            minHeight={260}
-          />
-          {!st.show14Lattices ? (
-            <>
+          <div className="cubic-topstrip">
+            {!st.show14Lattices ? (
+              <>
+                <div className="cubic-chip" aria-live="polite">
+                  <span className="cubic-chip-title">
+                    {s.structures.fullNames[st.structure]}
+                    {activePreset?.symbol ? ` · ${activePreset.symbol}` : ''}
+                  </span>
+                  {st.showCounting ? (
+                    <span className="cubic-chip-note num">{s.scene.countingChip(analysis.conventionalCounting)}</span>
+                  ) : !analysis.isBravais ? (
+                    <span className="cubic-chip-note">{s.scene.notBravaisChip}</span>
+                  ) : st.structure === 'bcc' || st.structure === 'fcc' ? (
+                    <span className="cubic-chip-note">{s.scene.speciesLegendCubic}</span>
+                  ) : null}
+                  {analysis.kind === 'hcp' && st.showCounting && (
+                    <span className="cubic-chip-note">{s.scene.speciesLegendHcp}</span>
+                  )}
+                </div>
+                <div className={'cubic-status num' + (st.rFactor >= 0.995 ? ' is-contact' : '')} aria-live="polite">
+                  <span>f = {formatNumber(analysis.fCurrent, 2)}</span>
+                  <span className="cubic-status-sub">
+                    {st.rFactor >= 0.995 ? (
+                      s.scene.touching
+                    ) : (
+                      <>
+                        {s.scene.notTouchingPrefix(formatNumber(st.rFactor, 2))}
+                        <Tex tex="R_{\mathrm{cont}}" />
+                      </>
+                    )}
+                  </span>
+                </div>
+              </>
+            ) : (
               <div className="cubic-chip" aria-live="polite">
                 <span className="cubic-chip-title">
-                  {s.structures.fullNames[st.structure]}
-                  {activePreset?.symbol ? ` · ${activePreset.symbol}` : ''}
+                  {s.bravais14.systems[bravaisEntry.system]} {bravaisEntry.centering}
                 </span>
-                {st.showCounting ? (
-                  <span className="cubic-chip-note num">{s.scene.countingChip(targetAnalysis.conventionalCounting)}</span>
-                ) : !targetAnalysis.isBravais ? (
-                  <span className="cubic-chip-note">{s.scene.notBravaisChip}</span>
-                ) : st.structure === 'bcc' || st.structure === 'fcc' ? (
-                  <span className="cubic-chip-note">{s.scene.speciesLegendCubic}</span>
-                ) : null}
-                {targetAnalysis.kind === 'hcp' && st.showCounting && (
-                  <span className="cubic-chip-note">{s.scene.speciesLegendHcp}</span>
-                )}
-              </div>
-              <div className={'cubic-status num' + (st.rFactor >= 0.995 ? ' is-contact' : '')} aria-live="polite">
-                <span>
-                  f = {formatNumber(targetAnalysis.fCurrent, 2)}
-                </span>
-                <span className="cubic-status-sub">
-                  {st.rFactor >= 0.995
-                    ? s.scene.touching
-                    : s.scene.notTouching(formatNumber(st.rFactor, 2))}
+                <span className="cubic-chip-note">
+                  {bravais3D.valid ? s.bravais14.constraints[bravaisEntry.system] : s.bravais14.invalidAngles}
                 </span>
               </div>
-            </>
-          ) : (
-            <div className="cubic-chip" aria-live="polite">
-              <span className="cubic-chip-title">
-                {s.bravais14.systems[bravaisEntry.system]} {bravaisEntry.centering}
-              </span>
-              <span className="cubic-chip-note">
-                {bravais3D.valid ? s.bravais14.constraints[bravaisEntry.system] : s.bravais14.invalidAngles}
-              </span>
-            </div>
-          )}
+            )}
+          </div>
+          <div className="cubic-canvas-wrap">
+            <CrystalViewer3D
+              scene={st.show14Lattices ? bravais3D.scene : cell3D.scene}
+              frame={st.show14Lattices ? bravais3D.frame : cell3D.frame}
+              transition={viewerTransition}
+              labels={
+                st.show14Lattices
+                  ? { ariaLabel: s.views.bravais14Aria, ...s.stackViewerLabels }
+                  : { ariaLabel: s.views.cellAria, ...s.viewerLabels }
+              }
+              highlight={st.highlight}
+              onPick={(id) => {
+                if (!st.show14Lattices && id && id.startsWith('at:')) st.setPickedKey(id)
+              }}
+              minHeight={240}
+            />
+          </div>
         </div>
       </SceneView>
     ) : (
@@ -422,27 +495,33 @@ export function CubicHcpSection(): JSX.Element {
         </SceneView>
         <SceneView tag={s.views.stack3dTag} className="stack-3d-view">
           <div className="cubic-stage">
-            <CrystalViewer3D
-              scene={stack3D.scene}
-              frame={stack3D.frame}
-              labels={{
-                ariaLabel: s.views.stack3dAria,
-                ...s.stackViewerLabels
-              }}
-              highlight={st.highlight}
-              minHeight={260}
-            />
-            <div className="cubic-chip" aria-live="polite">
-              <span className="cubic-chip-title">
-                {stackRecognition.kind === 'fcc'
-                  ? 'FCC (ABCABC…)'
-                  : stackRecognition.kind === 'hcp'
-                    ? 'HCP (ABAB…)'
-                    : stackRecognition.kind === 'mixed'
-                      ? 'Sequenza mista'
-                      : `${st.layers.length} ${st.layers.length === 1 ? 'strato' : 'strati'}`}
-              </span>
-              <span className="cubic-chip-note">{s.stack.verdicts[stackRecognition.kind]}</span>
+            <div className="cubic-topstrip">
+              <div className="cubic-chip" aria-live="polite">
+                <span className="cubic-chip-title">
+                  {stackRecognition.kind === 'fcc'
+                    ? s.stack.titles.fcc
+                    : stackRecognition.kind === 'hcp'
+                      ? s.stack.titles.hcp
+                      : stackRecognition.kind === 'mixed'
+                        ? s.stack.titles.mixed
+                        : s.values.layersCount(st.layers.length)}
+                </span>
+                <span className="cubic-chip-note">{s.stack.verdicts[stackRecognition.kind]}</span>
+              </div>
+            </div>
+            <div className="cubic-canvas-wrap">
+              <CrystalViewer3D
+                scene={stack3D.scene}
+                frame={stack3D.frame}
+                initialView={VISTA2_VIEW}
+                transition={viewerTransition}
+                labels={{
+                  ariaLabel: s.views.stack3dAria,
+                  ...s.stackViewerLabels
+                }}
+                highlight={st.highlight}
+                minHeight={240}
+              />
             </div>
           </div>
         </SceneView>
@@ -461,15 +540,15 @@ export function CubicHcpSection(): JSX.Element {
   }
 
   const aside = (
-    <>
+    <div ref={asideRef} className="cubic-aside" onPointerOverCapture={onAsideOverCapture} onPointerLeave={onAsideLeave}>
       <Panel title={s.formula.title} className="formula-panel cubic-formula-panel">
         {st.view === 'cell' && st.show14Lattices ? (
           <LiveFormula
             tex={BRAVAIS14_VOLUME_FORMULA}
             highlight={st.highlight}
-            onHighlight={setHighlight}
+            onHighlight={handleFormulaHighlight}
             pulse={st.pulse}
-            ariaLabel={s.formula.aria}
+            ariaLabel={s.formula.ariaBravais14}
             className="formula-main"
           />
         ) : (
@@ -477,7 +556,7 @@ export function CubicHcpSection(): JSX.Element {
             <LiveFormula
               tex={APF_FORMULA}
               highlight={st.highlight}
-              onHighlight={setHighlight}
+              onHighlight={handleFormulaHighlight}
               pulse={st.pulse}
               ariaLabel={s.formula.aria}
               className="formula-main"
@@ -485,13 +564,13 @@ export function CubicHcpSection(): JSX.Element {
             <div className="formula-defs">
               {st.view === 'cell' ? (
                 <>
-                  <LiveFormula tex={CONTACT_FORMULAS[st.structure]} display={false} highlight={st.highlight} onHighlight={setHighlight} pulse={st.pulse} />
-                  <LiveFormula tex={VOLUME_FORMULAS[st.structure]} display={false} highlight={st.highlight} onHighlight={setHighlight} pulse={st.pulse} />
+                  <LiveFormula tex={CONTACT_FORMULAS[st.structure]} display={false} highlight={st.highlight} onHighlight={handleFormulaHighlight} pulse={st.pulse} />
+                  <LiveFormula tex={VOLUME_FORMULAS[st.structure]} display={false} highlight={st.highlight} onHighlight={handleFormulaHighlight} pulse={st.pulse} />
                 </>
               ) : (
                 <>
-                  <LiveFormula tex={STACK_CA_FORMULA} display={false} highlight={st.highlight} onHighlight={setHighlight} pulse={st.pulse} />
-                  <LiveFormula tex={STACK_FMAX_FORMULA} display={false} highlight={st.highlight} onHighlight={setHighlight} pulse={st.pulse} />
+                  <LiveFormula tex={STACK_CA_FORMULA} display={false} highlight={st.highlight} onHighlight={handleFormulaHighlight} pulse={st.pulse} />
+                  <LiveFormula tex={STACK_FMAX_FORMULA} display={false} highlight={st.highlight} onHighlight={handleFormulaHighlight} pulse={st.pulse} />
                 </>
               )}
             </div>
@@ -520,67 +599,69 @@ export function CubicHcpSection(): JSX.Element {
               <dd>
                 {s.structures.fullNames[st.structure]}
                 {activePreset?.symbol ? ` · ${activePreset.symbol}` : ''}
-                {activePreset?.note ? <span className="sub note">{activePreset.note}</span> : null}
+                {activePresetNote ? <span className="sub note">{activePresetNote}</span> : null}
               </dd>
 
               <dt>{v.bravais}</dt>
-              <dd>{targetAnalysis.isBravais ? v.bravaisYes : v.bravaisNoHcp}</dd>
+              <dd>{analysis.isBravais ? v.bravaisYes : v.bravaisNoHcp}</dd>
 
               <dt>{v.pointsCell}</dt>
               <dd className="num">
-                {targetAnalysis.kind === 'hex' || targetAnalysis.kind === 'hcp'
-                  ? v.hexPointsNote(targetAnalysis.conventionalCounting.total)
-                  : `${targetAnalysis.conventionalCounting.total} (${s.scene.countingChip(targetAnalysis.conventionalCounting).replace('Cella cubica: ', '')})`}
+                {analysis.kind === 'hex' || analysis.kind === 'hcp'
+                  ? v.hexPointsNote(analysis.conventionalCounting.total)
+                  : `${analysis.conventionalCounting.total} (${s.scene.countingTerms(analysis.conventionalCounting)})`}
               </dd>
 
               <dt>{v.primitiveCell}</dt>
               <dd className="num">
-                Ω = {volText(targetAnalysis.omega, targetAnalysis.omegaOverA3)} · angolo{' '}
-                {formatNumber(targetAnalysis.primitiveAngleDeg, targetAnalysis.kind === 'bcc' ? 2 : 0)}°
+                Ω = {volText(analysis.omega, analysis.omegaOverA3)} · {v.angleWord}{' '}
+                {formatNumber(analysis.primitiveAngleDeg, analysis.kind === 'bcc' ? 2 : 0)}°
               </dd>
 
               <dt>{v.contactRadius}</dt>
               <dd className="num">
-                R = {distText(targetAnalysis.rCurrent, targetAnalysis.rCurrent / targetAnalysis.aDisplay, 3)}
+                R = {distText(analysis.rCurrent, analysis.rCurrent / analysis.aDisplay, 3)}
                 <span className="sub note">
-                  al contatto: R_cont = {distText(targetAnalysis.rContact, targetAnalysis.rContactOverA, 3)}
+                  {v.atContact} <Tex tex="R_{\mathrm{cont}}" /> = {distText(analysis.rContact, analysis.rContactOverA, 3)}
                 </span>
               </dd>
 
               <dt>{v.packing}</dt>
               <dd className="num">
-                f = {formatNumber(targetAnalysis.fCurrent, 2)}
+                f = {formatNumber(analysis.fCurrent, 2)}
                 {st.rFactor < 0.995 && (
-                  <span className="sub note">al contatto: f = {formatNumber(targetAnalysis.fContact, 2)}</span>
+                  <span className="sub note">
+                    {v.atContact} f = {formatNumber(analysis.fContact, 2)}
+                  </span>
                 )}
               </dd>
 
               <dt>{v.firstNeighbors}</dt>
               <dd className="num">
-                {targetAnalysis.firstShell.distances.length === 1 ? (
+                {analysis.firstShell.distances.length === 1 ? (
                   <>
-                    {targetAnalysis.firstShell.count} a{' '}
-                    {distText(targetAnalysis.firstShell.distances[0].distance, targetAnalysis.firstShell.distances[0].distanceOverA, 3)}
+                    {analysis.firstShell.count} {v.neighborsAt}{' '}
+                    {distText(analysis.firstShell.distances[0].distance, analysis.firstShell.distances[0].distanceOverA, 3)}
                   </>
                 ) : (
                   <>
-                    {targetAnalysis.firstShell.count} ={' '}
-                    {targetAnalysis.firstShell.distances.map((d) => d.count).join(' + ')}
+                    {analysis.firstShell.count} ={' '}
+                    {analysis.firstShell.distances.map((d) => d.count).join(' + ')}
                     <span className="sub note">
-                      {targetAnalysis.firstShell.distances
-                        .map((d) => `${d.count} a ${distText(d.distance, d.distanceOverA, 4)}`)
+                      {analysis.firstShell.distances
+                        .map((d) => `${d.count} ${v.neighborsAt} ${distText(d.distance, d.distanceOverA, 4)}`)
                         .join(' · ')}
                     </span>
                   </>
                 )}
               </dd>
 
-              {targetAnalysis.secondShell && (
+              {analysis.secondShell && (
                 <>
                   <dt>{v.secondNeighbors}</dt>
                   <dd className="num">
-                    {targetAnalysis.secondShell.count} a{' '}
-                    {distText(targetAnalysis.secondShell.distance, targetAnalysis.secondShell.distanceOverA, 3)}
+                    {analysis.secondShell.count} {v.neighborsAt}{' '}
+                    {distText(analysis.secondShell.distance, analysis.secondShell.distanceOverA, 3)}
                   </dd>
                 </>
               )}
@@ -594,7 +675,7 @@ export function CubicHcpSection(): JSX.Element {
             </dd>
             <dt>{v.stackingType}</dt>
             <dd>{s.stack.verdicts[stackRecognition.kind]}</dd>
-            <dt>c / a</dt>
+            <dt>{v.caLabel}</dt>
             <dd className="num">
               {formatNumber(stackRecognition.kind === 'fcc' ? IDEAL_C_OVER_A : st.cOverA, 3)}
             </dd>
@@ -603,14 +684,14 @@ export function CubicHcpSection(): JSX.Element {
             <dt>{v.firstNeighbors}</dt>
             <dd className="num">
               {stackAnalysis.firstShell.distances.length === 1
-                ? `${stackAnalysis.firstShell.count} a ${formatNumber(stackAnalysis.firstShell.distances[0].distanceOverA, 4)} a`
-                : `${stackAnalysis.firstShell.count} = ${stackAnalysis.firstShell.distances.map((d) => `${d.count} a ${formatNumber(d.distanceOverA, 4)} a`).join(' + ')}`}
+                ? `${stackAnalysis.firstShell.count} ${v.neighborsAt} ${formatNumber(stackAnalysis.firstShell.distances[0].distanceOverA, 4)} a`
+                : `${stackAnalysis.firstShell.count} = ${stackAnalysis.firstShell.distances.map((d) => `${d.count} ${v.neighborsAt} ${formatNumber(d.distanceOverA, 4)} a`).join(' + ')}`}
             </dd>
           </dl>
         )}
       </Panel>
-      <GuidePanel guide={s.guide} onHighlight={setHighlight} highlight={st.highlight} />
-    </>
+      <GuidePanel guide={s.guide} onHighlight={handleFormulaHighlight} highlight={st.highlight} />
+    </div>
   )
 
   return (

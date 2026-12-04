@@ -257,53 +257,62 @@ export function CellsSection(): JSX.Element {
     st.view === 'build' ? (
       <SceneView tag={s.views.buildTag} hint={buildHint}>
         <div className="cells-stage">
-          <BuildCellView
-            latticeId={st.lattice2d}
-            lattice={shownLattice}
-            target={target}
-            clAlpha={tw.cl}
-            radiusA={tw.rA}
-            radiusB={tw.rB}
-            shape={shownShape}
-            shownOrigin={shownOrigin}
-            analysis={analysis}
-            translated={translating}
-            progress={progress}
-            coverage={coverageShown}
-            settled={settled}
-            wsStep={st.wsStep}
-            window={view.win}
-            big={view.big}
-            highlight={st.highlight}
-            onDragOrigin={(p) => st.setOffset(sub2(p, analysis.def.baseOrigin))}
-          />
-          <div className="cells-chip">
-            <span className="cells-chip-kind">{shapeName}</span>
-            <span className="cells-chip-note">{isNaCl ? s.scene.legendNaCl : s.scene.legendPoints}</span>
-            {isWs && st.wsStep >= WS_STEPS && <span className="cells-chip-note">{s.scene.parallelogram}</span>}
-          </div>
-          {lamp && (
-            <div className={'cells-lamp' + (lamp.on ? ' is-on' : '')} aria-live="polite">
-              <span className="cells-lamp-dot" aria-hidden="true" />
-              {lamp.text}
+          <div className="cells-topstrip">
+            <div className="cells-chip">
+              <span className="cells-chip-kind">{shapeName}</span>
+              <span className="cells-chip-note">{isNaCl ? s.scene.legendNaCl : s.scene.legendPoints}</span>
+              {isWs && st.wsStep >= WS_STEPS && <span className="cells-chip-note">{s.scene.parallelogram}</span>}
             </div>
-          )}
+            {lamp && (
+              <div className={'cells-lamp' + (lamp.on ? ' is-on' : '')} aria-live="polite">
+                <span className="cells-lamp-dot" aria-hidden="true" />
+                {lamp.text}
+              </div>
+            )}
+          </div>
+          <div className="cells-canvas-wrap">
+            <BuildCellView
+              latticeId={st.lattice2d}
+              lattice={shownLattice}
+              target={target}
+              clAlpha={tw.cl}
+              radiusA={tw.rA}
+              radiusB={tw.rB}
+              shape={shownShape}
+              shownOrigin={shownOrigin}
+              handleOrigin={st.transition === 'glide' ? shownOrigin : analysis.origin}
+              analysis={analysis}
+              translated={translating}
+              progress={progress}
+              coverage={coverageShown}
+              settled={settled}
+              wsStep={st.wsStep}
+              window={view.win}
+              big={view.big}
+              highlight={st.highlight}
+              onDragOrigin={(p) => st.setOffset(sub2(p, analysis.def.baseOrigin))}
+            />
+          </div>
         </div>
       </SceneView>
     ) : (
       <SceneView tag={s.views.ws3dTag} hint={s.params.lattices3D[st.lattice3d]}>
         <div className="cells-stage">
-          <WignerSeitz3DView
-            latticeId={st.lattice3d}
-            info={ws3}
-            showSecond={st.showSecond}
-            highlight={st.highlight}
-            autoRotate={st.autoRotate}
-            onAutoRotateChange={st.setAutoRotate}
-          />
-          <div className="cells-chip">
-            <span className="cells-chip-kind">{s.scene.ws3dNames[st.lattice3d]}</span>
-            <span className="cells-chip-note">{s.scene.legend3D}</span>
+          <div className="cells-topstrip">
+            <div className="cells-chip">
+              <span className="cells-chip-kind">{s.scene.ws3dNames[st.lattice3d]}</span>
+              <span className="cells-chip-note">{s.scene.legend3D(st.lattice3d)}</span>
+            </div>
+          </div>
+          <div className="cells-canvas-wrap">
+            <WignerSeitz3DView
+              latticeId={st.lattice3d}
+              info={ws3}
+              showSecond={st.showSecond}
+              highlight={st.highlight}
+              autoRotate={st.autoRotate}
+              onAutoRotateChange={st.setAutoRotate}
+            />
           </div>
         </div>
       </SceneView>
@@ -423,7 +432,9 @@ export function CellsSection(): JSX.Element {
             <dt>{v.ws3d}</dt>
             <dd>
               {s.scene.ws3dNames[st.lattice3d]}
-              <span className="sub note">{st.lattice3d === 'bcc' ? v.bccNote : st.lattice3d === 'fcc' ? v.fccNote : ''}</span>
+              {st.lattice3d !== 'sc' && (
+                <span className="sub note">{st.lattice3d === 'bcc' ? v.bccNote : v.fccNote}</span>
+              )}
             </dd>
 
             <dt>{v.faces}</dt>

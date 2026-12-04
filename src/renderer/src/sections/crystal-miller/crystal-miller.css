@@ -1,0 +1,396 @@
+/* Stili della sezione «Direzioni e piani: indici di Miller»: solo variabili del tema, zero hex. */
+
+.stage:has(.miller-stage) .scene {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-height: 740px) {
+  .stage:has(.miller-stage) {
+    grid-template-rows: auto minmax(320px, 1fr) auto;
+  }
+
+  .stage:has(.miller-stage) .scene {
+    grid-template-rows: minmax(300px, 1fr);
+  }
+}
+
+.miller-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+}
+
+.miller-topstrip {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.miller-canvas-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+  min-width: 0;
+}
+
+.miller-canvas-wrap > .crystal3d,
+.miller-canvas-wrap > .lattice2d-host {
+  position: absolute;
+  inset: 0;
+}
+
+.miller-seg {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.miller-seg.has-tools {
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+}
+
+.miller-chip {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.miller-chip-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.miller-chip-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.miller-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.miller-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.miller-badge.is-warn {
+  border-color: var(--q-hkl);
+  color: var(--text);
+}
+
+.miller-badge.is-ok {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+/* Cursori neutri (angoli α, β, γ, φ) */
+.miller-param-neutral {
+  --q: var(--text-soft);
+}
+
+.miller-param-neutral.is-active {
+  border-color: var(--text);
+}
+
+/* Parametri sotto la scena */
+.stage:has(.miller-params-wrap) .params {
+  padding: 7px 12px 9px;
+}
+
+.miller-params-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.miller-top-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.miller-top-params .preset {
+  flex: 0 1 auto;
+  padding: 2px 4px;
+}
+
+.miller-top-params .preset select {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.miller-mode-pills {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.miller-a-slider {
+  flex: 1 1 170px;
+  max-width: 240px;
+  margin-left: auto;
+}
+
+.miller-a-slider .param {
+  flex: 1 1 auto;
+  max-width: none;
+  padding: 2px 6px;
+}
+
+.miller-axes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+@media (max-width: 560px) {
+  .miller-axes-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+.miller-axis-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1px 4px 1px 2px;
+  background: var(--panel);
+}
+
+.miller-axis-ctrl .param {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  gap: 5px;
+  padding: 2px 4px;
+}
+
+.miller-axis-ctrl .param-symbol {
+  min-width: 14px;
+  font-size: 14px;
+}
+
+.miller-axis-ctrl .param-track {
+  min-width: 44px;
+}
+
+.miller-axis-ctrl .param-value {
+  font-size: 12.5px;
+}
+
+.miller-inf-btn {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.miller-inf-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.miller-inf-btn[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--q-hkl);
+  background: var(--raised);
+}
+
+.miller-hkl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.miller-hkl-row .stepper {
+  padding: 2px 6px;
+}
+
+.miller-hkl-row .stepper output {
+  min-width: 2.2ch;
+}
+
+/* Sottopannelli Direzioni [uvw] e Cella non cubica */
+.miller-subpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.miller-subpanel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+}
+
+.miller-pill-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.miller-strip-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.miller-mini-pill {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.miller-mini-pill:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.miller-mini-pill.is-active {
+  color: var(--text);
+  border-color: var(--q-hkl);
+  background: var(--raised);
+}
+
+.miller-points-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.miller-point-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.miller-point-lbl {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.miller-point-group select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.miller-noncubic-sliders,
+.miller-2d-sliders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.miller-noncubic-sliders .param,
+.miller-2d-sliders .param {
+  flex: 1 1 155px;
+  max-width: 225px;
+  padding: 2px 6px;
+}
+
+/* Tabella a 4 passi nella colonna destra */
+.miller-steps {
+  margin: 10px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.miller-steps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.miller-steps-table th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.miller-steps-table td {
+  padding: 7px 6px;
+  color: var(--text);
+}
+
+.miller-steps-table td.miller-hkl-cell {
+  font-weight: 600;
+}
+
+.miller-unreduced-note {
+  margin: 0;
+  padding: 5px 8px 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.miller-formula-panel .values {
+  grid-template-columns: minmax(92px, 118px) minmax(0, 1fr);
+}
+
+.miller-formula-panel .values .note {
+  display: block;
+}

@@ -16,12 +16,13 @@ const Omega = q('a', '\\Omega_2')
 export const BRAVAIS_FORMULA = `${R} = n_1${a1} + n_2${a2},\\qquad n_1, n_2 \\in \\mathbb{Z}`
 
 /** eq. `volume` (r. 364), in 2D. */
-export const AREA_FORMULA = `${Omega} = |${a1}\\times${a2}| = |${a1}|\\,|${a2}|\\sin\\varphi`
+export const AREA_FORMULA = `${Omega} = |${a1}\\times${a2}| = |${a1}|\\,|${a2}|\\sin\\htmlData{q=phi}{\\varphi}`
 
 /** Cambio di base (r. 304–310). */
 export const PAIR_FORMULAS: readonly string[] = [
   `${q('a', "\\mathbf{a}'_i")} = \\textstyle\\sum_j M_{ij}\\,${q('a', '\\mathbf{a}_j')},\\qquad M_{ij}\\in\\mathbb{Z}`,
-  `${q('a', "\\Omega_2'")} = |\\det M|\\;${Omega},\\qquad \\text{primitiva} \\iff \\det M = \\pm 1`
+  `${q('a', "\\Omega_2'")} = |\\det M|\\;${Omega}`,
+  `\\text{primitiva} \\iff \\det M = \\pm 1`
 ]
 
 /** Restrizione cristallografica (r. 577–589). */

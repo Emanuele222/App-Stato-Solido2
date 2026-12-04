@@ -139,12 +139,13 @@ export const useBravais2DStore = create<Bravais2DState>()((set, get) => ({
   setParam(id, value) {
     const spec = PARAMS.find((p) => p.id === id)
     if (!spec) return
-    const seq = (get().pulse?.seq ?? 0) + 1
+    const st = get()
+    const seq = (st.pulse?.seq ?? 0) + 1
     set({
-      params: { ...get().params, [id]: clamp(value, spec.min, spec.max) },
+      params: { ...st.params, [id]: clamp(value, spec.min, spec.max) },
       presetId: null,
       transition: 'follow',
-      pulse: { quantities: [spec.quantity], seq }
+      pulse: spec.quantity ? { quantities: [spec.quantity], seq } : st.pulse
     })
   },
 
@@ -170,6 +171,7 @@ export const useBravais2DStore = create<Bravais2DState>()((set, get) => ({
     if (count === st.basisCount) return
     set({
       basisCount: count,
+      ...(count === 2 ? { frac2: DEFAULT_FRAC2 } : {}),
       transition: 'glide',
       presetId: st.presetId === 'honeycomb' || st.presetId === 'nacl2d' ? null : st.presetId,
       target: defaultTarget(count),

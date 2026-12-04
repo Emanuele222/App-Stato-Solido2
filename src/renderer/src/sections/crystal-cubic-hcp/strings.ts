@@ -4,15 +4,28 @@
  */
 import type { CrystalSystem } from '../../physics'
 import type { GuideContent } from '../../ui/GuidePanel'
-import type { PresetId, StructureKind } from './manifest'
+import type { LayerLetter, PresetId, StructureKind } from './manifest'
 import type { CountingSummary, StackingKind } from './model'
 
 const q = (id: string, body: string): string => `\\htmlData{q=${id}}{${body}}`
 const aTex = q('a', 'a')
 const cTex = q('a', 'c')
 const rTex = q('rAtom', 'R')
+const rContTex = q('rAtom', 'R_{\\mathrm{cont}}')
 const fTex = q('rAtom', 'f')
 const omegaTex = q('a', '\\Omega')
+
+function countingTerms(cnt: CountingSummary): string {
+  if (cnt.isHexPrism) {
+    const parts = [`${cnt.vertex}×⅙`, `${cnt.face}×½`]
+    if (cnt.interior > 0) parts.push(`${cnt.interior}×1`)
+    return `${parts.join(' + ')} = ${cnt.total}`
+  }
+  const parts = [`${cnt.vertex}×⅛`]
+  if (cnt.face > 0) parts.push(`${cnt.face}×½`)
+  if (cnt.interior > 0) parts.push(`${cnt.interior}×1`)
+  return `${parts.join(' + ')} = ${cnt.total}`
+}
 
 export const strings = {
   chapter: 'Cristallografia',
@@ -24,10 +37,11 @@ export const strings = {
     group: 'Vista',
     cell: 'Cella e sfere',
     stack: 'Impilamento',
-    cellTag: 'CELLA E SFERE',
-    stackTopTag: 'STRATO A: SITI B E C',
-    stack3dTag: 'IMPILAMENTO 3D',
+    cellTag: 'Cella e sfere',
+    stackTopTag: 'Strato A: siti B e C',
+    stack3dTag: 'Impilamento 3D',
     cellAria: 'Modello 3D della cella cristallina con sfere regolabili fino al contatto, primi e secondi vicini, cella primitiva e conteggio',
+    bravais14Aria: 'Modello 3D della cella convenzionale e primitiva del reticolo di Bravais selezionato fra i 14 reticoli 3D',
     stack3dAria: 'Modello 3D degli strati compatti impilati in sequenza ABAB (HCP) o ABCABC (FCC lungo [111])',
     stackTopAria: 'Vista dall’alto dello strato compatto A con gli incavi triangolari B e C cliccabili'
   },
@@ -90,7 +104,7 @@ export const strings = {
       na: 'BCC — Na (4,23 Å, 5 K)',
       cs: 'BCC — Cs (6,05 Å, 78 K)',
       po: 'SC — Po (senza a)',
-      mg: 'HCP — Mg (a = 3,21 Å, c = 5,21 Å)',
+      mg: 'HCP — Mg (a = 3,21; c = 5,21 Å)',
       co: 'HCP — Co (c/a = 1,62)',
       ti: 'HCP — Ti (c/a = 1,59)',
       be: 'HCP — Be (c/a = 1,58)',
@@ -98,9 +112,32 @@ export const strings = {
       'hex-ca': 'Esag. semplice (c = a)',
       'hex-ideal': 'Esag. semplice (c/a = √(8/3))'
     } satisfies Record<PresetId, string>,
+    presetNotes: {
+      ar: 'a 4,2 K',
+      na: 'a 5 K',
+      cs: 'a 78 K'
+    } as Partial<Record<PresetId, string>>,
+    presetSources: {
+      cu: 'dispensa, tab. §8',
+      al: 'dispensa, tab. §8 (altrove 4,0496 e 4,0495 Å)',
+      au: 'dispensa, tab. §8',
+      ar: 'dispensa, tab. §8',
+      fe: 'dispensa, tab. §8',
+      w: 'dispensa, tab. §8 (altrove 3,165 Å)',
+      na: 'dispensa, tab. §8',
+      cs: 'dispensa, tab. §8',
+      po: 'dispensa, §8 (senza valore numerico di a)',
+      mg: 'dispensa, §9 (a = 3,21 Å, c = 5,21 Å → c/a = 1,623; tab. §9 dà 1,62)',
+      co: 'dispensa, tab. §9 (solo c/a)',
+      ti: 'dispensa, tab. §9 (solo c/a)',
+      be: 'dispensa, tab. §9 (solo c/a)',
+      zn: 'dispensa, tab. §9 (solo c/a)',
+      'hex-ca': 'dispensa, §9 (c = a)',
+      'hex-ideal': 'dispensa, §9 (c = √(8/3)·a)'
+    } satisfies Record<PresetId, string>,
     aLabel: 'Costante reticolare a',
     aSymbolicNote: 'La dispensa non dà a numerico: distanze e volumi sono espressi in unità di a.',
-    rFactorLabel: 'Rapporto R / R_contatto',
+    rFactorLabel: 'Rapporto R / R di contatto',
     cOverALabel: 'Rapporto c / a',
     cOverAMarkersLabel: 'Valori notevoli di c/a',
     resetIdealCA: 'Ideale √(8/3)'
@@ -108,21 +145,13 @@ export const strings = {
 
   scene: {
     touching: 'sfere al contatto',
-    notTouching: (pct: string): string => `R = ${pct}·R_cont`,
+    notTouchingPrefix: (pct: string): string => `R = ${pct}·`,
     notBravaisChip: 'non è di Bravais: esagonale + base 000, ⅔⅓½',
     speciesLegendCubic: 'Toni neutri: vertici / centri facce o corpo (punti equivalenti)',
     speciesLegendHcp: 'Toni neutri: strato A (chiaro) e strato B (scuro), atomi identici',
-    countingChip: (cnt: CountingSummary): string => {
-      if (cnt.isHexPrism) {
-        const parts = [`${cnt.vertex}×⅙`, `${cnt.face}×½`]
-        if (cnt.interior > 0) parts.push(`${cnt.interior}×1`)
-        return `Prisma esagonale: ${parts.join(' + ')} = ${cnt.total}`
-      }
-      const parts = [`${cnt.vertex}×⅛`]
-      if (cnt.face > 0) parts.push(`${cnt.face}×½`)
-      if (cnt.interior > 0) parts.push(`${cnt.interior}×1`)
-      return `Cella cubica: ${parts.join(' + ')} = ${cnt.total}`
-    }
+    countingTerms,
+    countingChip: (cnt: CountingSummary): string =>
+      cnt.isHexPrism ? `Prisma esagonale: ${countingTerms(cnt)}` : `Cella cubica: ${countingTerms(cnt)}`
   },
 
   stack: {
@@ -135,6 +164,12 @@ export const strings = {
     presetABCABC: 'ABCABC (FCC)',
     sequenceLabel: 'Sequenza:',
     topHint: 'Clic su un incavo B o C per appoggiare lo strato successivo',
+    addLayerAria: (letter: LayerLetter): string => `Aggiungi strato in ${letter}`,
+    titles: {
+      fcc: 'FCC (ABCABC…)',
+      hcp: 'HCP (ABAB…)',
+      mixed: 'Sequenza mista'
+    },
     verdicts: {
       incomplete: 'Aggiungi almeno 3 strati per distinguere HCP (ABAB) da FCC (ABCABC).',
       hcp: 'Impilamento ABAB… → struttura HCP (non di Bravais, prisma esagonale mostrato).',
@@ -167,7 +202,7 @@ export const strings = {
       monoclinic: 'a ≠ b ≠ c; α = γ = 90° ≠ β · P, C (2)',
       triclinic: 'a ≠ b ≠ c; α ≠ β ≠ γ · P (1)'
     } satisfies Record<CrystalSystem, string>,
-    noteUnequal: '«≠» indica «non necessariamente uguale» (tabella r. 612). Monoclino: α = γ = 90° ≠ β (r. 630).',
+    noteUnequal: '«≠» indica «non necessariamente uguale» (dispensa, §7). Monoclino: α = γ = 90° ≠ β.',
     sliderB: 'Rapporto b/a',
     sliderC: 'Rapporto c/a',
     sliderAlpha: 'Angolo α',
@@ -177,7 +212,8 @@ export const strings = {
 
   formula: {
     title: 'Formula viva',
-    aria: 'Frazione di impacchettamento f = N·(4/3)πR³/V'
+    aria: 'Frazione di impacchettamento f = N·(4/3)πR³/V',
+    ariaBravais14: 'Volume della cella primitiva Ω = |a₁·(a₂×a₃)| e della cella convenzionale V = mΩ'
   },
 
   values: {
@@ -187,12 +223,16 @@ export const strings = {
     bravaisNoHcp: 'no: reticolo esagonale + base 000, ⅔⅓½',
     pointsCell: 'Punti / cella',
     primitiveCell: 'Cella primitiva',
+    angleWord: 'angolo',
     contactRadius: 'Raggio R',
+    atContact: 'al contatto:',
     packing: 'Impacchettamento',
     firstNeighbors: 'Primi vicini',
     secondNeighbors: 'Secondi vicini',
+    neighborsAt: 'a',
     stackingSeq: 'Sequenza',
     stackingType: 'Riconoscimento',
+    caLabel: 'c / a',
     layersCount: (n: number): string => `${n} ${n === 1 ? 'strato' : 'strati'}`,
     hexPointsNote: (pts: number): string => `1 nel prisma rombico (${pts} atomi nel prisma esagonale)`,
     bravais14Cell: 'Cella convenzionale',
@@ -202,24 +242,18 @@ export const strings = {
   guide: {
     title: 'Guida',
     idea: [
-      'I tre reticoli cubici (SC, BCC, FCC) condividono la stessa cella cubica di lato $' +
-        aTex +
-        '$, ma differiscono per i punti nella cella convenzionale (1, 2, 4), per la coordinazione (6, 8, 12) e per la frazione di impacchettamento $' +
-        fTex +
-        '$.',
-      'FCC e HCP raggiungono entrambi il massimo compattamento possibile per sfere rigide uguali ($' +
-        fTex +
-        ' \\simeq 0{,}74$): sono fatti degli stessi strati triangolari, ma impilati con sequenza ABCABC oppure ABAB.'
+      `I tre reticoli cubici (SC, BCC, FCC) si descrivono con il cubo convenzionale di lato $${aTex}$ perché i loro vettori primitivi formano romboedri che nascondono la simmetria cubica; il prezzo è contare $1$, $2$ o $4$ punti per cella e avere atomi più vicini lungo le diagonali che lungo lo spigolo.`,
+      `FCC e HCP raggiungono entrambi il massimo compattamento per sfere rigide uguali (frazione $${fTex} \\simeq 0{,}74$, pari al 74 % del volume, non «0,74 %»): impilano gli stessi strati triangolari in sequenza ABCABC oppure ABAB. La HCP però non è un reticolo di Bravais (è esagonale semplice + base $000$, $\\frac{2}{3}\\frac{1}{3}\\frac{1}{2}$), perché i tre vicini sopra e sotto gli atomi di uno strato B formano triangoli ruotati di $180^\\circ$ rispetto allo strato A.`
     ],
     parameters: [
-      `Il cursore $${rTex}/R_{\\mathrm{cont}}$ fa crescere le sfere fino al contatto lungo i primi vicini ($2${rTex} = ${aTex}$ in SC, $4${rTex} = \\sqrt{3}${aTex}$ in BCC, $4${rTex} = \\sqrt{2}${aTex}$ in FCC) aggiornando in tempo reale $${fTex} = N\\cdot\\frac{4}{3}\\pi ${rTex}^3/${q('a', 'V')}$.`,
-      `Nel reticolo esagonale semplice e nella HCP, il cursore $${cTex}/${aTex}$ regola l’altezza del prisma rispetto al passo nel piano: il valore ideale per sfere rigide è $\\sqrt{8/3}\\simeq 1{,}633$.`,
-      `Gli interruttori in alto mostrano i primi e secondi vicini dell’atomo selezionato, la cella primitiva con volume $${omegaTex}$ e il conteggio dei punti tagliati dalla cella ($\\frac{1}{8}$, $\\frac{1}{2}$, $\\frac{1}{6}$, $1$).`
+      `Il cursore $${rTex}/${rContTex}$ fa crescere le sfere fino al contatto lungo i primi vicini — lo spigolo nel SC ($2${rTex} = ${aTex}$), la diagonale del cubo nel BCC ($4${rTex} = \\sqrt{3}\\,${aTex}$) e la diagonale di faccia nel FCC ($4${rTex} = \\sqrt{2}\\,${aTex}$), mai lo spigolo in BCC e FCC — aggiornando $${fTex} = N\\cdot\\frac{4}{3}\\pi ${rTex}^3/${q('a', 'V')}$.`,
+      `Nell’esagonale semplice e nella HCP, $${cTex}/${aTex}$ regola l’altezza del prisma rispetto al passo nel piano: nella HCP a contatto un atomo B poggia sul baricentro di un triangolo A (distanza orizzontale $${aTex}/\\sqrt{3}$, quota $${cTex}/2$), quindi $(${aTex}/\\sqrt{3})^2 + (${cTex}/2)^2 = ${aTex}^2$ dà il valore ideale $\\sqrt{8/3}\\simeq 1{,}633$.`,
+      `Gli interruttori in alto mostrano i primi e secondi vicini dell’atomo scelto, la cella primitiva con volume $${omegaTex}$ e il conteggio dei punti tagliati dalla cella ($\\frac{1}{8}$, $\\frac{1}{2}$, $\\frac{1}{6}$, $1$).`
     ],
     tryThis: [
-      'Porta $R/R_{\\mathrm{cont}}$ a $1{,}00$ su Po (SC), Fe (BCC) e Cu (FCC): verifica $f = 0{,}52$, $0{,}68$ e $0{,}74$ e osserva con «Cella primitiva» i romboedri di BCC ($109{,}47^\\circ$, $\\Omega = a^3/2$) e FCC ($60^\\circ$, $\\Omega = a^3/4$).',
-      'Scegli Mg o Co (HCP reale) e attiva «Primi vicini»: i 12 primi vicini si dividono in due gusci ($12 = 6 + 6$, per esempio $0{,}9947a$ e $1{,}0000a$ a $c/a = 1{,}62$). Confronta con Zn ($c/a = 1{,}86$).',
-      'Passa alla vista «Impilamento»: costruisci ABAB per vedere il prisma esagonale HCP, poi ABCABC per vedere comparire il cubo FCC orientato con la diagonale $[111]$ verticale.'
+      `Porta $${rTex}/${rContTex}$ a $1{,}00$ su Po (SC), Fe (BCC) e Cu (FCC): verifica $${fTex} = 0{,}52$, $0{,}68$ e $0{,}74$ (frazioni, cioè 52 %, 68 %, 74 %) e attiva «Cella primitiva» per osservare i romboedri di BCC ($109{,}47^\\circ$, $${omegaTex} = ${aTex}^3/2$) e FCC ($60^\\circ$, $${omegaTex} = ${aTex}^3/4$).`,
+      `Scegli Mg o Co (HCP reale) e attiva «Primi vicini»: con $${cTex}/${aTex} = 1{,}62$ i 12 primi vicini si dividono in due gusci ($12 = 6 + 6$, a $0{,}9947\\,${aTex}$ e $1{,}0000\\,${aTex}$). Confronta con Zn ($${cTex}/${aTex} = 1{,}86$).`,
+      `Passa alla vista «Impilamento»: costruisci ABAB per vedere il prisma esagonale HCP, poi ABCABC per vedere comparire il cubo FCC di spigolo $\\sqrt{2}\\,${aTex}$ orientato con la diagonale $[111]$ verticale.`
     ],
     details: [
       {
@@ -251,6 +285,6 @@ export const strings = {
       }
     ],
     foot:
-      'Dati dalla dispensa «Struttura cristallina» (§7–§9, r. 592–972): Ar a 4,2 K, Na a 5 K, Cs a 78 K; W = 3,16 Å (E25 ricava 3,165 Å); Al = 4,05 Å (altrove 4,0496 e 4,0495 Å); Mg da E26 (a = 3,21 Å, c = 5,21 Å; tabella §9 dà c/a = 1,62). Po, Co, Ti, Be e Zn non hanno costante a numerica nella dispensa. Nel monoclino «β ≠ 120°» di alcune slide è un refuso per β ≠ 90°.'
+      'Dati dalla dispensa «Struttura cristallina» (§§7–9): Ar a 4,2 K, Na a 5 K, Cs a 78 K; W = 3,16 Å (altrove 3,165 Å); Al = 4,05 Å (altrove 4,0496 e 4,0495 Å); Mg con a = 3,21 Å, c = 5,21 Å (tabella §9 dà c/a = 1,62). Po, Co, Ti, Be e Zn non hanno costante a numerica nella dispensa. Nel monoclino «β ≠ 120°» di alcune slide è un refuso per β ≠ 90°.'
   } satisfies GuideContent
 }

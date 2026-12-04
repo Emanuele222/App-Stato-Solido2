@@ -50,7 +50,7 @@ import {
   type Vec3
 } from '../../physics'
 import { formatNumber } from '../../ui/format'
-import type { SpeciesId } from '../../ui/theme'
+import type { QuantityId, SpeciesId } from '../../ui/theme'
 import { LATTICE_A, NACL2D_D, OBLIQUE_A2, SHAPES_BY_LATTICE, type Lattice2DId, type Lattice3DId, type ShapeId } from './manifest'
 
 // ─── reticoli 2D e basi ───────────────────────────────────────────────────────
@@ -581,13 +581,13 @@ export function countTerms(c: WeightCount): CountTerm[] {
   return terms.sort((a, b) => a.weight - b.weight)
 }
 
-/** «4×¼ + 1 = 2», «3×⅙ = ½», «nessuno». */
+/** «4×¼ + 1 = 2», «3×⅙ = ½», «2», «nessuno». */
 export function formatCount(c: WeightCount, none: string): string {
   const terms = countTerms(c)
   if (terms.length === 0) return none
   const body = terms.map((t) => (Math.abs(t.weight - 1) < 1e-9 ? String(t.count) : `${t.count}×${formatFraction(t.weight)}`)).join(' + ')
-  const total = formatFraction(c.total)
-  return terms.length === 1 && terms[0].count === 1 && Math.abs(terms[0].weight - 1) < 1e-9 ? '1' : `${body} = ${total}`
+  if (terms.length === 1 && Math.abs(terms[0].weight - 1) < 1e-9) return body
+  return `${body} = ${formatFraction(c.total)}`
 }
 
 /** Lo stesso conteggio in TeX: 4\cdot\tfrac14 + 1 = 2. */
@@ -595,7 +595,7 @@ export function texCount(c: WeightCount): string {
   const terms = countTerms(c)
   if (terms.length === 0) return '0'
   const body = terms.map((t) => (Math.abs(t.weight - 1) < 1e-9 ? String(t.count) : `${t.count}\\cdot${texFraction(t.weight)}`)).join(' + ')
-  if (terms.length === 1 && terms[0].count === 1 && Math.abs(terms[0].weight - 1) < 1e-9) return '1'
+  if (terms.length === 1 && Math.abs(terms[0].weight - 1) < 1e-9) return body
   return `${body} = ${texFraction(c.total)}`
 }
 
@@ -634,5 +634,575 @@ export function reduceOffset(offset: Vec2, l: Lattice2D): Vec2 {
 export function snapGrid(l: Lattice2D, rect: Rect): Vec2[] {
   const half: Lattice2D = { a1: scale2(l.a1, 0.5), a2: scale2(l.a2, 0.5) }
   return latticePoints2D(half, { kind: 'rect', ...rect }).map((q) => q.r)
+}
+
+// ─── posizionamento 2D delle etichette senza sovrapposizioni ──────────────────
+
+export interface LabelBoxPx {
+  readonly x0: number
+  readonly y0: number
+  readonly x1: number
+  readonly y1: number
+}
+
+export interface LabelCircleObstacle {
+  readonly p: Vec2
+  /** Raggio minimo in pixel (es. maniglie ~14 px, punti ~9 px). */
+  readonly radiusPx: number
+  /** Raggio fisico in Å (es. atomi con `radiusUnits`), scalato da `scale`. */
+  readonly radiusUnits?: number
+}
+
+export interface LabelSegmentObstacle {
+  readonly from: Vec2
+  readonly to: Vec2
+  /** Semi-spessore in pixel attorno al segmento (default 3). */
+  readonly padPx?: number
+  /** Penalità per l'attraversamento del segmento (default 80; più alta per le aste dei vettori). */
+  readonly penalty?: number
+}
+
+export interface LabelAnchorCandidate {
+  /** Posizione fisica `at` passata a `Label2D`. */
+  readonly at: Vec2
+  /** Spostamento desiderato in pixel del centro visivo rispetto ad `at` (x destra, y giù). */
+  readonly offsetX: number
+  readonly offsetY: number
+  /** Penalità base di preferenza (0 = prima scelta). */
+  readonly penalty?: number
+}
+
+export interface LabelPlaceInput {
+  readonly id: string
+  readonly text: string
+  readonly size: number
+  readonly color: string
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly quantity?: QuantityId
+  readonly candidates: readonly LabelAnchorCandidate[]
+}
+
+export interface PlacedLabel2D {
+  readonly id: string
+  readonly at: Vec2
+  readonly text: string
+  readonly color: string
+  readonly size: number
+  readonly align: 'center'
+  readonly dx: number
+  readonly dy: number
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly quantity?: QuantityId
+}
+
+export interface LabelPlacementContext {
+  /** Scale di prova (pixel per Å), es. `[800×700, 1100×800, 1280×800]`. */
+  readonly scales: readonly number[]
+  readonly circles: readonly LabelCircleObstacle[]
+  readonly segments?: readonly LabelSegmentObstacle[]
+  /** Finestra visibile in unità fisiche: le etichette restano dentro i bordi. */
+  readonly window?: Rect
+}
+
+const DEG = Math.PI / 180
+const NARROW_CHARS = "1.,:;|!iIlj'′()[]"
+const WIDE_CHARS = 'mMwWNABGORQMD¼½¾⅓⅔⅙⅚Ωφ'
+
+function charFactor(ch: string, bold: boolean): number {
+  let f = 0.58
+  if (ch === ' ') f = 0.28
+  else if (NARROW_CHARS.includes(ch)) f = 0.36
+  else if (WIDE_CHARS.includes(ch)) f = 0.74
+  return bold ? f + 0.04 : f
+}
+
+/** Stima conservativa in pixel dell'ingombro di un'etichetta `mathLabel` (senza ctx canvas). */
+export function estimateLabelSizePx(text: string, size: number, bold = false): { readonly width: number; readonly height: number } {
+  let w = 0
+  let i = 0
+  while (i < text.length) {
+    const ch = text[i]
+    if ((ch === '_' || ch === '^') && i + 1 < text.length) {
+      let sub = ''
+      if (text[i + 1] === '{') {
+        const end = text.indexOf('}', i + 2)
+        sub = text.slice(i + 2, end < 0 ? text.length : end)
+        i = end < 0 ? text.length : end + 1
+      } else {
+        sub = text[i + 1]
+        i += 2
+      }
+      for (const sCh of sub) w += charFactor(sCh, false) * size * 0.72
+      w += 1
+    } else {
+      w += charFactor(ch, bold) * size
+      i++
+    }
+  }
+  return { width: w + 2, height: size * 1.3 }
+}
+
+/** Scale tipiche (px/Å) di `LatticeView2D` con finestra fissa a 800×700, 1100×800 e 1280×800. */
+export function estimateWindowScales(win: Rect): readonly [number, number, number] {
+  const spanX = Math.max(1e-6, win.xMax - win.xMin)
+  const spanY = Math.max(1e-6, win.yMax - win.yMin)
+  const sSmall = Math.min(440 / spanX, 370 / spanY)
+  const sMid = Math.min(520 / spanX, 500 / spanY)
+  const sLarge = Math.min(640 / spanX, 580 / spanY)
+  return [sSmall, Math.max(sSmall, sMid), Math.max(sSmall, sMid, sLarge)]
+}
+
+export function boxesOverlapPx(a: LabelBoxPx, b: LabelBoxPx, pad = 2): boolean {
+  return a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.y0 - pad < b.y1 && a.y1 + pad > b.y0
+}
+
+export function circleIntersectsBox(cx: number, cy: number, r: number, box: LabelBoxPx): boolean {
+  const nx = Math.max(box.x0, Math.min(cx, box.x1))
+  const ny = Math.max(box.y0, Math.min(cy, box.y1))
+  const dx = cx - nx
+  const dy = cy - ny
+  return dx * dx + dy * dy <= r * r
+}
+
+export function segmentIntersectsBox(x0: number, y0: number, x1: number, y1: number, pad: number, box: LabelBoxPx): boolean {
+  const bx0 = box.x0 - pad
+  const bx1 = box.x1 + pad
+  const by0 = box.y0 - pad
+  const by1 = box.y1 + pad
+  const dx = x1 - x0
+  const dy = y1 - y0
+  let t0 = 0
+  let t1 = 1
+  const clip = (p: number, q: number): boolean => {
+    if (Math.abs(p) < 1e-12) return q >= 0
+    const r = q / p
+    if (p < 0) {
+      if (r > t1) return false
+      if (r > t0) t0 = r
+    } else {
+      if (r < t0) return false
+      if (r < t1) t1 = r
+    }
+    return true
+  }
+  return (
+    clip(-dx, x0 - bx0) &&
+    clip(dx, bx1 - x0) &&
+    clip(-dy, y0 - by0) &&
+    clip(dy, by1 - y0) &&
+    t0 <= t1
+  )
+}
+
+/** Rettangolo in pixel (origine fisica in (0, 0), y verso il basso) di un'etichetta già posizionata. */
+export function placedLabelBoxPx(lb: PlacedLabel2D, scale: number): LabelBoxPx {
+  const { width, height } = estimateLabelSizePx(lb.text, lb.size, lb.bold)
+  const halfW = width / 2 + 3
+  const halfH = height / 2 + 0.5
+  const cx = lb.at[0] * scale + lb.dx
+  const cy = -lb.at[1] * scale + (lb.dy - 0.27 * lb.size)
+  return { x0: cx - halfW, y0: cy - halfH, x1: cx + halfW, y1: cy + halfH }
+}
+
+/**
+ * Candidati lungo un vettore (preferenza: punto medio, spostato all'esterno della cella).
+ * `outwardHint` è in coordinate fisiche.
+ */
+export function vectorMidpointCandidates(
+  from: Vec2,
+  to: Vec2,
+  outwardHint: Vec2,
+  distancesPx: readonly number[] = [14, 21, 26, 32]
+): LabelAnchorCandidate[] {
+  const v = sub2(to, from)
+  const len = norm2(v)
+  if (len < 1e-9) return [{ at: from, offsetX: 0, offsetY: -16, penalty: 0 }]
+  const ux = v[0] / len
+  const uy = -v[1] / len
+  const n1: readonly [number, number] = [-uy, ux]
+  const n2: readonly [number, number] = [uy, -ux]
+  const hx = outwardHint[0]
+  const hy = -outwardHint[1]
+  const dot1 = n1[0] * hx + n1[1] * hy
+  const nOut = dot1 >= 0 ? n1 : n2
+  const nIn: readonly [number, number] = [-nOut[0], -nOut[1]]
+
+  const ts = [0.5, 0.64, 0.36, 0.72, 0.28, 0.78, 0.22, 0.57, 0.43]
+  const out: LabelAnchorCandidate[] = []
+  ts.forEach((t, tIdx) => {
+    const at = add2(from, scale2(v, t))
+    distancesPx.forEach((d, dIdx) => {
+      out.push({
+        at,
+        offsetX: nOut[0] * d,
+        offsetY: nOut[1] * d,
+        penalty: tIdx * 0.8 + dIdx * 0.45
+      })
+    })
+  })
+  ;[0.5, 0.64, 0.36, 0.72, 0.28, 0.78, 0.22].forEach((t, tIdx) => {
+    const at = add2(from, scale2(v, t))
+    distancesPx.slice(0, 3).forEach((d, dIdx) => {
+      out.push({
+        at,
+        offsetX: nIn[0] * d,
+        offsetY: nIn[1] * d,
+        penalty: 10 + tIdx * 0.8 + dIdx * 0.45
+      })
+    })
+  })
+  return out
+}
+
+/**
+ * Candidati radiali attorno a un punto `p`, preferendo la direzione fisica `preferredDir`.
+ * Se `rimUnits > 0`, l'ancora parte dal bordo del cerchio atomico così la distanza dal bordo
+ * resta leggibile a tutte le scale.
+ */
+export function pointLabelCandidates(
+  p: Vec2,
+  preferredDir: Vec2,
+  distancesPx: readonly number[] = [13, 17, 22, 28],
+  rimUnits = 0
+): LabelAnchorCandidate[] {
+  const len = norm2(preferredDir)
+  const sx = len > 1e-9 ? preferredDir[0] / len : 0.707
+  const sy = len > 1e-9 ? -preferredDir[1] / len : -0.707
+  const angles = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]
+  const out: LabelAnchorCandidate[] = []
+  distancesPx.forEach((d, dIdx) => {
+    angles.forEach((deg, aIdx) => {
+      const r = deg * DEG
+      const c = Math.cos(r)
+      const sn = Math.sin(r)
+      const dx = sx * c - sy * sn
+      const dy = sx * sn + sy * c
+      const at: Vec2 = rimUnits > 0 ? [p[0] + dx * rimUnits, p[1] - dy * rimUnits] : p
+      out.push({
+        at,
+        offsetX: dx * d,
+        offsetY: dy * d,
+        penalty: aIdx * 0.65 + dIdx * 1.4
+      })
+    })
+  })
+  return out
+}
+
+/** Candidati per le etichette di regione («vuoto», «sovrapposizione»): baricentri e punti interni dei pezzi. */
+export function coverageLabelCandidates(
+  pieces: readonly Polygon2[],
+  cen: Vec2,
+  win: Rect,
+  minArea: number
+): LabelAnchorCandidate[] {
+  const anchors: { readonly p: Vec2; readonly penalty: number }[] = []
+  const pushUnique = (p: Vec2, penalty: number): void => {
+    if (p[0] < win.xMin + 1.2 || p[0] > win.xMax - 1.2 || p[1] < win.yMin + 1.2 || p[1] > win.yMax - 1.2) return
+    if (anchors.some((q) => norm2(sub2(q.p, p)) < 0.15)) return
+    anchors.push({ p, penalty })
+  }
+  const groups = groupPieces(pieces).filter((g) => g.area >= minArea)
+  groups.sort((a, b) => norm2(sub2(a.centroid, cen)) - norm2(sub2(b.centroid, cen)))
+  groups.slice(0, 12).forEach((g, idx) => pushUnique(g.centroid, idx * 0.35))
+
+  const singles = pieces
+    .map((poly) => ({ poly, centroid: polygonCentroid(poly), area: polygonArea(poly) }))
+    .filter((g) => g.area >= minArea)
+    .sort((a, b) => norm2(sub2(a.centroid, cen)) - norm2(sub2(b.centroid, cen)))
+  singles.slice(0, 14).forEach((g, idx) => pushUnique(g.centroid, idx * 0.35))
+
+  // punti strettamente interni vicino ai lati dei pezzi più vicini (es. triangoli vuoti in NaCl)
+  singles.slice(0, 5).forEach((g, gIdx) => {
+    const vs = g.poly
+    for (let i = 0; i < vs.length; i++) {
+      const a = vs[i]
+      const b = vs[(i + 1) % vs.length]
+      pushUnique(
+        [
+          0.35 * a[0] + 0.5 * b[0] + 0.15 * g.centroid[0],
+          0.35 * a[1] + 0.5 * b[1] + 0.15 * g.centroid[1]
+        ],
+        2 + gIdx * 0.4
+      )
+      pushUnique(
+        [
+          0.5 * a[0] + 0.35 * b[0] + 0.15 * g.centroid[0],
+          0.5 * a[1] + 0.35 * b[1] + 0.15 * g.centroid[1]
+        ],
+        2 + gIdx * 0.4
+      )
+    }
+  })
+
+  const out: LabelAnchorCandidate[] = []
+  const offsets: readonly (readonly [number, number])[] = [
+    [0, 0],
+    [0, -6],
+    [0, 6],
+    [8, 0],
+    [-8, 0]
+  ]
+  anchors.forEach((anch, aIdx) => {
+    offsets.forEach(([ox, oy], oIdx) => {
+      out.push({
+        at: anch.p,
+        offsetX: ox,
+        offsetY: oy,
+        penalty: anch.penalty + oIdx * 0.5 + aIdx * 0.05
+      })
+    })
+  })
+  return out
+}
+
+/**
+ * Posiziona un insieme di etichette in ordine di priorità evitando punti, atomi, maniglie,
+ * aste di vettori, lati delle forme e tutte le etichette già posizionate su tutte le scale.
+ */
+export function placeLabels2D(items: readonly LabelPlaceInput[], context: LabelPlacementContext): PlacedLabel2D[] {
+  const scales = context.scales.length > 0 ? context.scales : [24]
+  const segments = context.segments ?? []
+  const placed: { at: Vec2; offsetX: number; offsetY: number; halfW: number; halfH: number }[] = []
+  const out: PlacedLabel2D[] = []
+
+  for (const item of items) {
+    if (item.candidates.length === 0) continue
+    const { width, height } = estimateLabelSizePx(item.text, item.size, item.bold)
+    const halfW = width / 2 + 3
+    const halfH = height / 2 + 0.5
+    let best = item.candidates[0]
+    let bestScore = Infinity
+
+    for (const cand of item.candidates) {
+      let worst = 0
+      for (const scale of scales) {
+        let score = cand.penalty ?? 0
+        const cx = cand.at[0] * scale + cand.offsetX
+        const cy = -cand.at[1] * scale + cand.offsetY
+        const box: LabelBoxPx = { x0: cx - halfW, y0: cy - halfH, x1: cx + halfW, y1: cy + halfH }
+
+        if (context.window) {
+          const w = context.window
+          if (
+            box.x0 < w.xMin * scale + 3 ||
+            box.x1 > w.xMax * scale - 3 ||
+            box.y0 < -w.yMax * scale + 3 ||
+            box.y1 > -w.yMin * scale - 3
+          ) {
+            score += 500
+          }
+        }
+        for (const obs of context.circles) {
+          const r = Math.max(obs.radiusPx, (obs.radiusUnits ?? 0) * scale) + 2
+          if (circleIntersectsBox(obs.p[0] * scale, -obs.p[1] * scale, r, box)) {
+            score += 1000
+          }
+        }
+        for (const pl of placed) {
+          const px = pl.at[0] * scale + pl.offsetX
+          const py = -pl.at[1] * scale + pl.offsetY
+          const pBox: LabelBoxPx = { x0: px - pl.halfW, y0: py - pl.halfH, x1: px + pl.halfW, y1: py + pl.halfH }
+          if (boxesOverlapPx(box, pBox, 2)) {
+            score += 1000
+          }
+        }
+        for (const seg of segments) {
+          if (
+            segmentIntersectsBox(
+              seg.from[0] * scale,
+              -seg.from[1] * scale,
+              seg.to[0] * scale,
+              -seg.to[1] * scale,
+              seg.padPx ?? 3,
+              box
+            )
+          ) {
+            score += seg.penalty ?? 80
+          }
+        }
+        if (score > worst) worst = score
+      }
+      if (worst < bestScore) {
+        bestScore = worst
+        best = cand
+        if (worst === 0) break
+      }
+    }
+
+    placed.push({ at: best.at, offsetX: best.offsetX, offsetY: best.offsetY, halfW, halfH })
+    out.push({
+      id: item.id,
+      at: best.at,
+      text: item.text,
+      color: item.color,
+      size: item.size,
+      align: 'center',
+      dx: best.offsetX,
+      // drawLabel usa textBaseline = 'alphabetic' con rettangolo [y - 0.92s, y + 0.38s] (centro a y - 0.27s)
+      dy: best.offsetY + 0.27 * item.size,
+      bold: item.bold,
+      italic: item.italic,
+      quantity: item.quantity
+    })
+  }
+  return out
+}
+
+export interface CellLabelAtomInput {
+  readonly p: Vec2
+  readonly radiusUnits: number
+}
+
+export interface CellLabelPointInput {
+  readonly id: string
+  readonly p: Vec2
+  readonly weight: number
+  /** Raggio fisico dell'atomo sotto il punto (0 se nessun atomo). */
+  readonly rimUnits: number
+}
+
+export interface CellLabelLayoutInput {
+  readonly lattice: Lattice2D
+  readonly origin: Vec2
+  readonly polygon: readonly Vec2[]
+  readonly showCell: boolean
+  readonly settled: boolean
+  readonly window: Rect
+  readonly atoms: readonly CellLabelAtomInput[]
+  readonly countedPoints: readonly CellLabelPointInput[]
+  readonly coverage: {
+    readonly gaps: readonly Polygon2[]
+    readonly overlaps: readonly Polygon2[]
+    readonly area: number
+    readonly gapText: string
+    readonly overlapText: string
+  } | null
+  readonly extraSegments?: readonly LabelSegmentObstacle[]
+  readonly extraCircles?: readonly LabelCircleObstacle[]
+  readonly aColor: string
+  readonly textColor: string
+}
+
+/** Costruisce contesto e candidati per tutte le etichette 2D della vista «Prova a costruire la cella». */
+export function buildCellLabelContext(input: CellLabelLayoutInput): {
+  readonly items: readonly LabelPlaceInput[]
+  readonly context: LabelPlacementContext
+} {
+  const { lattice: l, window: win } = input
+  const margin = 2.5
+  const nearWin = (p: Vec2): boolean =>
+    p[0] >= win.xMin - margin && p[0] <= win.xMax + margin && p[1] >= win.yMin - margin && p[1] <= win.yMax + margin
+
+  const circles: LabelCircleObstacle[] = [{ p: input.origin, radiusPx: 14 }]
+  for (const at of input.atoms) {
+    if (nearWin(at.p)) circles.push({ p: at.p, radiusPx: 5, radiusUnits: at.radiusUnits })
+  }
+  if (input.settled && input.showCell) {
+    for (const c of input.countedPoints) {
+      circles.push({ p: c.p, radiusPx: 9 })
+    }
+  }
+  if (input.extraCircles) {
+    for (const c of input.extraCircles) {
+      if (nearWin(c.p)) circles.push(c)
+    }
+  }
+
+  const segments: LabelSegmentObstacle[] = [
+    { from: [0, 0], to: l.a1, padPx: 4, penalty: 500 },
+    { from: [0, 0], to: l.a2, padPx: 4, penalty: 500 }
+  ]
+  if (input.showCell && input.polygon.length >= 2) {
+    for (let i = 0; i < input.polygon.length; i++) {
+      const a = input.polygon[i]
+      const b = input.polygon[(i + 1) % input.polygon.length]
+      if (norm2(sub2(b, a)) > 1e-6) segments.push({ from: a, to: b, padPx: 2 })
+    }
+  }
+  if (input.extraSegments) segments.push(...input.extraSegments)
+
+  const cellCenter = scale2(add2(l.a1, l.a2), 0.5)
+  const items: LabelPlaceInput[] = [
+    {
+      id: 'a1',
+      text: 'a_1',
+      size: 13.5,
+      color: input.aColor,
+      bold: true,
+      quantity: 'a',
+      candidates: vectorMidpointCandidates([0, 0], l.a1, sub2(scale2(l.a1, 0.5), cellCenter))
+    },
+    {
+      id: 'a2',
+      text: 'a_2',
+      size: 13.5,
+      color: input.aColor,
+      bold: true,
+      quantity: 'a',
+      candidates: vectorMidpointCandidates([0, 0], l.a2, sub2(scale2(l.a2, 0.5), cellCenter))
+    }
+  ]
+
+  const polyCen = input.polygon.length >= 3 ? polygonCentroid(input.polygon) : input.origin
+  if (input.settled && input.showCell) {
+    // punti interni prima (più vincolati), poi lati e vertici
+    const sorted = [...input.countedPoints].sort((a, b) => b.weight - a.weight)
+    for (const c of sorted) {
+      const toCenter = sub2(polyCen, c.p)
+      const dir: Vec2 = norm2(toCenter) > 1e-4 ? toCenter : [0.707, -0.707]
+      items.push({
+        id: c.id,
+        text: formatFraction(c.weight),
+        size: 12,
+        color: input.textColor,
+        italic: false,
+        candidates: pointLabelCandidates(c.p, dir, [13, 17, 22, 28], c.rimUnits)
+      })
+    }
+  }
+
+  if (input.coverage && input.showCell) {
+    const gapCands = coverageLabelCandidates(input.coverage.gaps, polyCen, win, 0.2 * input.coverage.area)
+    if (gapCands.length > 0) {
+      items.push({
+        id: 'gapLabel',
+        text: input.coverage.gapText,
+        size: 12,
+        color: input.textColor,
+        italic: false,
+        candidates: gapCands
+      })
+    }
+    const ovlCands = coverageLabelCandidates(input.coverage.overlaps, polyCen, win, 0.05 * input.coverage.area)
+    if (ovlCands.length > 0) {
+      items.push({
+        id: 'ovlLabel',
+        text: input.coverage.overlapText,
+        size: 12,
+        color: input.textColor,
+        italic: false,
+        candidates: ovlCands
+      })
+    }
+  }
+
+  return {
+    items,
+    context: {
+      scales: estimateWindowScales(win),
+      circles,
+      segments,
+      window: win
+    }
+  }
+}
+
+/** Posiziona tutte le etichette 2D di `BuildCellView` evitando collisioni. */
+export function layoutCellLabels(input: CellLabelLayoutInput): PlacedLabel2D[] {
+  const { items, context } = buildCellLabelContext(input)
+  return placeLabels2D(items, context)
 }
 

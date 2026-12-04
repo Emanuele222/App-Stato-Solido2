@@ -8,22 +8,23 @@ import { easeInOutCubic, useReducedMotion } from '../../ui/motion'
 
 export function useToolProgress(key: number, duration: number): number {
   const reduced = useReducedMotion()
-  const [u, setU] = useState(1)
+  const [state, setState] = useState<{ readonly key: number; readonly u: number }>({
+    key,
+    u: key < 0 || reduced ? 1 : 0
+  })
   useEffect(() => {
-    if (key < 0 || reduced) {
-      setU(1)
-      return
-    }
+    if (key < 0 || reduced) return
     let raf = 0
     const t0 = performance.now()
+    setState({ key, u: 0 })
     const step = (now: number): void => {
       const v = Math.min(1, (now - t0) / duration)
-      setU(easeInOutCubic(v))
+      setState({ key, u: easeInOutCubic(v) })
       if (v < 1) raf = requestAnimationFrame(step)
     }
-    setU(0)
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [key, duration, reduced])
-  return key < 0 ? 1 : u
+  if (key < 0 || reduced) return 1
+  return state.key === key ? state.u : 0
 }

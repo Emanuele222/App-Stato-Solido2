@@ -1,6 +1,7 @@
 /**
- * Testi della sezione «Zone di Brillouin» (dispensa «Struttura cristallina» §13,
- * r. 2310–2390; §5 r. 392–431; E33 r. 3497–3503). RichText legge solo $…$: niente Markdown.
+ * Testi della sezione «Zone di Brillouin» (dispensa «Struttura cristallina» §§5, 13).
+ * RichText interpreta solo le formule fra $…$: niente asterischi Markdown.
+ * A schermo nessun riferimento di riga della dispensa: solo «dispensa, §N».
  */
 import type { GuideContent } from '../../ui/GuidePanel'
 import type { Lattice2DId, Lattice3DId } from './manifest'
@@ -8,8 +9,10 @@ import type { Lattice2DId, Lattice3DId } from './manifest'
 const k = '\\htmlData{q=k}{\\mathbf k}'
 const kp = "\\htmlData{q=k}{\\mathbf k'}"
 const G = '\\htmlData{q=a}{\\mathbf G}'
+const GS = '\\htmlData{q=a}{G}'
 const a = '\\htmlData{q=a}{a}'
 const om2 = '\\htmlData{q=a}{\\Omega_2}'
+const om = '\\htmlData{q=a}{\\Omega}'
 
 const LATTICE_3D_NAMES: Record<Lattice3DId, string> = {
   fcc: 'FCC',
@@ -45,7 +48,7 @@ export const strings = {
     lattice2dLabel: 'Reticolo 2D',
     lattice2dFree: 'Preset',
     aLabel: 'Passo reticolare a',
-    shellsLabel: 'Gusci di G (zone mostrati)',
+    shellsLabel: 'Gusci di G (zone mostrate)',
     shellsSymbol: '\\text{zone}',
     foldZoneLabel: 'Zona da ripiegare',
     foldZoneOption: (n: number): string => `${n}ª`,
@@ -57,7 +60,7 @@ export const strings = {
   },
 
   scene2d: {
-    tag: 'ZONE DI BRILLOUIN IN 2D · RETICOLO RECIPROCO',
+    tag: 'Zone di Brillouin in 2D · reticolo reciproco',
     hintDefault: 'rette tratteggiate: piani di Bragg · trascina k o clicca un punto',
     hintBragg: (hkTxt: string): string => `k sul piano di Bragg di G = (${hkTxt}): diffrazione k′ = k − G`,
     hintFolded: (n: number): string => `zona ${n}ª ripiegata nella 1ª zona: ricopre esattamente la prima`,
@@ -65,7 +68,8 @@ export const strings = {
     kHandleAria: 'Estremo del vettore d’onda k',
     chipZone: (n: number): string => `k nella ${n}ª zona`,
     chipOnBragg: (hkTxt: string, zone: number): string => `k sul piano di Bragg (${hkTxt}) · ${zone}ª zona`,
-    chipDiffraction: (kNorm: string, kpNorm: string): string => `|k′| = ${kpNorm} Å⁻¹ = |k| = ${kNorm} Å⁻¹`,
+    chipDiffraction: (kNorm: string, kpNorm: string): string =>
+      kNorm === kpNorm ? `|k′| = |k| = ${kpNorm} Å⁻¹` : `|k′| = ${kpNorm} Å⁻¹ (|k| = ${kNorm} Å⁻¹)`,
     chipFolded: (n: number): string => `zona ${n}ª ripiegata → copre la 1ª`,
     areasPrefix: 'Aree:',
     areasZone: (n: number, val: string): string => `${n}ª ${val}`,
@@ -73,7 +77,7 @@ export const strings = {
   },
 
   scene3d: {
-    tag: (id: Lattice3DId): string => `PRIMA ZONA DI BRILLOUIN IN 3D · ${LATTICE_3D_NAMES[id]} (${POLY_3D_NAMES[id].toUpperCase()})`,
+    tag: (id: Lattice3DId): string => `Prima zona di Brillouin in 3D · ${LATTICE_3D_NAMES[id]} (${POLY_3D_NAMES[id]})`,
     hintFcc: 'cammino L–Γ–X–W–K–Γ di «Bande dei materiali veri» · trascina per ruotare',
     hintOther: 'trascina per ruotare · +/− zoom · frecce',
     viewer: {
@@ -105,8 +109,10 @@ export const strings = {
     } as Record<Lattice2DId, string>,
     zoneAreaLabel: 'Area zone',
     zoneAreasDetail: (parts: string): string => `aree calcolate: ${parts} Å⁻²`,
-    squareBoundsE33: (piOverA: string, twoPiOverA: string): string =>
-      `E33: 1ª |k_x|, |k_y| < ${piOverA} (π/a); 2ª fino a |k_x|+|k_y| < ${twoPiOverA} (2π/a) Å⁻¹`,
+    squareFirstLabel: '1ª',
+    squareSecondLabel: '2ª',
+    squareBoundsFirstTex: (piOverA: string): string => `|k_x|, |k_y| < ${piOverA}`,
+    squareBoundsSecondTex: (twoPiOverA: string): string => `|k_x|+|k_y| < ${twoPiOverA}\\ \\text{Å}^{-1}`,
     kLabel: 'Vettore k',
     kZone: (n: number): string => `${n}ª zona (${n - 1} ${n - 1 === 1 ? 'piano attraversato' : 'piani attraversati'})`,
     kReduced: 'Ripiegato',
@@ -127,45 +133,46 @@ export const strings = {
   guide: {
     title: 'Guida',
     idea: [
-      `I piani di Bragg sono gli assi dei segmenti $O\\text{–}${G}$: un’onda con vettore d’onda $${k}$ che termina su un piano di Bragg soddisfa $\\mathbf k\\cdot(\\frac12\\mathbf G) = (\\frac12G)^2$ ed è diffratta in $${kp} = ${k} - ${G}$ con lo stesso modulo.`,
-      `I piani di Bragg dividono lo spazio reciproco nelle zone di Brillouin: la 1ª zona è la cella di Wigner–Seitz del reticolo reciproco, la $n$-esima raccoglie i punti raggiungibili attraversando $n - 1$ piani, e tutte le zone hanno la stessa area.`
+      `Dividendo per $4$ la condizione di Laue $2${k}\\cdot${G} = ${GS}^2$ si ottiene $${k}\\cdot(\\tfrac12${G}) = (\\tfrac12${GS})^2$: la proiezione di $${k}$ lungo $${G}$ vale metà di $${GS}$, quindi la punta di $${k}$ giace sul piano perpendicolare nel punto medio di $O\\text{–}${G}$ (piano di Bragg). Ogni onda con $${k}$ su un piano di Bragg è diffratta in $${kp} = ${k} - ${G}$ con $|${kp}| = |${k}|$.`,
+      `I piani di Bragg dividono lo spazio reciproco nelle zone di Brillouin: la 1ª zona è la cella di Wigner–Seitz di «Celle: primitiva, convenzionale, Wigner–Seitz» costruita sul reticolo reciproco, e la $n$-esima raccoglie i punti raggiungibili attraversando $n - 1$ piani. Tutte le zone hanno esattamente la stessa area $(2\\pi)^2/${om2}$ (anche se le più esterne sembrano più grandi), perché ognuna è una cella primitiva fatta a pezzi: traslando i frammenti di opportuni $-${G}$ si ricopre la 1ª zona senza vuoti né sovrapposizioni. Poiché $${k}$ e $${k} + ${G}$ rappresentano la stessa onda nel cristallo, basta studiare la 1ª zona.`
     ],
     parameters: [
-      `Il menu e il passo $${a}$ determinano il reticolo reciproco ($\\propto 1/${a}$) e l’area comune $(2\\pi)^2/${om2}$ di ogni zona; lo slider delle zone aggiunge i piani di Bragg di altri vettori $${G}$ fino al quarto ordine.`,
+      `Il reticolo 2D e il passo $${a}$ fissano i vettori reciproci ($\\propto 1/${a}$) e l’area comune $(2\\pi)^2/${om2}$ di ogni zona; lo slider neutro delle zone sceglie soltanto quanti gusci di piani di Bragg mostrare (da $1$ a $4$).`,
       `Trascinando $${k}$ (si aggancia da solo alle rette tratteggiate) leggi l’indice di zona; quando tocca un piano di Bragg compaiono il $${G}$ responsabile e l’onda diffratta $${kp} = ${k} - ${G}$.`,
-      `Scegli una zona ($2ª$, $3ª$ o $4ª$) e premi «Ripiega»: i suoi pezzi traslano di vettori $-${G}$ e ricoprono esattamente la 1ª zona, mostrando l’equivalenza $\\mathbf k \\leftrightarrow \\mathbf k + \\mathbf G$ vista in «Reticolo vuoto e schemi di zona».`
+      `Scegli una zona (2ª, 3ª o 4ª) e premi «Ripiega»: i suoi pezzi traslano di $-${G}$ dentro la 1ª zona fino a ricoprirla, mostrando lo stesso ripiegamento delle parabole di energia visto in «Reticolo vuoto e schemi di zona».`,
+      `In «Prima zona in 3D» le forme si scambiano rispetto al reticolo diretto perché la dualità inverte FCC e BCC: il reciproco dell’FCC è un BCC (quindi la 1ª zona dell’FCC è l’ottaedro troncato, cella di Wigner–Seitz del BCC), mentre il reciproco del BCC è un FCC (dodecaedro rombico, Wigner–Seitz dell’FCC).`
     ],
     tryThis: [
-      `Quadrato (E33): verifica che la 1ª zona è $|k_x|, |k_y| < \\pi/${a}$, la 2ª arriva a $|k_x| + |k_y| < 2\\pi/${a}$ e tutte le zone hanno area $(2\\pi/${a})^2$. Premi «Ripiega» sulla 2ª zona e poi sulla 3ª.`,
-      `Trascina $${k}$ fino a toccare una retta di Bragg (es. $(1, 0)$ o $(1, 1)$): $${k}$ si aggancia, vedi $${kp} = ${k} - ${G}$ con $|${kp}| = |${k}|$, e poi cambia reticolo in esagonale o obliquo.`,
+      `Quadrato (esercizio nella dispensa, §13): verifica che la 1ª zona è $|k_x|, |k_y| < \\pi/${a}$, la 2ª arriva a $|k_x| + |k_y| < 2\\pi/${a}$ e tutte le zone hanno area $(2\\pi/${a})^2$. Premi «Ripiega» sulla 2ª zona e poi sulla 3ª per vedere i triangoli ricoprire il quadrato centrale.`,
+      `Trascina $${k}$ fino a toccare una retta di Bragg (es. $(1, 0)$ o $(1, 1)$): $${k}$ si aggancia, vedi $${G}$ e $${kp} = ${k} - ${G}$ con $|${kp}| = |${k}|$; poi cambia reticolo in rettangolare, esagonale o obliquo.`,
       `Passa a «Prima zona in 3D»: confronta l’ottaedro troncato dell’FCC ($14$ facce, $4(2\\pi/${a})^3$, con il cammino $L\\text{–}\\Gamma\\text{–}X\\text{–}W\\text{–}K\\text{–}\\Gamma$ di «Bande dei materiali veri») con il dodecaedro rombico del BCC ($12$ facce, $2(2\\pi/${a})^3$).`
     ],
     details: [
       {
         heading: 'Dalla condizione di Laue ai piani di Bragg (k′ = k − G)',
         paragraphs: [
-          `Dividendo per $4$ la condizione di Laue $2\\mathbf k\\cdot\\mathbf G = G^2$ (§13, r. 2320–2336) si ottiene $\\mathbf k\\cdot(\\frac12\\mathbf G) = (\\frac12G)^2$: la proiezione di $\\mathbf k$ lungo $\\mathbf G$ vale $\\frac12 G$, cioè la punta di $\\mathbf k$ sta sull’asse del segmento $O\\mathbf G$ (piano di Bragg). L’onda diffratta è $\\mathbf k' = \\mathbf k - \\mathbf G$, con $|\\mathbf k'| = |\\mathbf k|$.`,
-          `Nota sulle convenzioni (r. 2332 vs §13 Laue/Ewald): qui scriviamo $\\mathbf k' = \\mathbf k - \\mathbf G$ (costruzione di Brillouin nella dispensa), mentre nella sezione «Laue ed Ewald» usiamo $\\Delta\\mathbf k = \\mathbf k' - \\mathbf k = \\mathbf G$, ossia $\\mathbf k' = \\mathbf k + \\mathbf G$. Le due forme sono equivalenti perché $-\\mathbf G$ appartiene ancora al reticolo reciproco.`
+          `Partendo da $2\\mathbf k\\cdot\\mathbf G = G^2$ (dispensa, §13) e dividendo per $4$ si ottiene $\\mathbf k\\cdot(\\frac12\\mathbf G) = (\\frac12G)^2$: la proiezione di $\\mathbf k$ lungo $\\mathbf G$ vale $\\frac12 G$, cioè la punta di $\\mathbf k$ sta sull’asse del segmento $O\\mathbf G$ (piano di Bragg). L’onda diffratta è $\\mathbf k' = \\mathbf k - \\mathbf G$, con $|\\mathbf k'| = |\\mathbf k|$.`,
+          `Nota sulle convenzioni (costruzione di Brillouin vs Laue/Ewald nella dispensa, §13): qui scriviamo $\\mathbf k' = \\mathbf k - \\mathbf G$, mentre nella sezione «Laue ed Ewald» usiamo $\\Delta\\mathbf k = \\mathbf k' - \\mathbf k = \\mathbf G$, ossia $\\mathbf k' = \\mathbf k + \\mathbf G$. Le due forme sono equivalenti perché $-\\mathbf G$ appartiene ancora al reticolo reciproco.`
         ]
       },
       {
         heading: 'Wigner–Seitz e uguale area di tutte le zone',
         paragraphs: [
-          `La 1ª zona è la cella di Wigner–Seitz del reticolo reciproco (§5 r. 392–431, §13 r. 2311–2315): raccoglie i punti più vicini all’origine $O$ che a ogni altro $\\mathbf G \\neq 0$. In generale la $n$-esima zona è l’insieme dei punti per cui esattamente $n - 1$ punti del reticolo reciproco sono più vicini di $O$ (r. 2349–2352).`,
-          `Ogni zona ha esattamente l’area $(2\\pi)^2/\\Omega_2$ (in 3D il volume $(2\\pi)^3/\\Omega$) della prima (r. 2372–2379): traslando ogni frammento di un opportuno $-\\mathbf G$, la zona ricopre la 1ª senza buchi né sovrapposizioni, perché $\\mathbf k$ e $\\mathbf k + \\mathbf G$ rappresentano la stessa onda nel cristallo (vedi «Reticolo vuoto e schemi di zona» e «Celle: primitiva, convenzionale, Wigner–Seitz»).`
+          `La 1ª zona è la cella di Wigner–Seitz del reticolo reciproco (dispensa, §5 e §13): raccoglie i punti più vicini all’origine $O$ che a ogni altro $\\mathbf G \\neq 0$. In generale la $n$-esima zona è l’insieme dei punti per cui esattamente $n - 1$ punti del reticolo reciproco sono più vicini di $O$.`,
+          `Ogni zona ha esattamente l’area $(2\\pi)^2/\\Omega_2$ (in 3D il volume $(2\\pi)^3/${om}$) della prima: traslando ogni frammento di un opportuno $-\\mathbf G$, la zona ricopre la 1ª senza buchi né sovrapposizioni, perché $\\mathbf k$ e $\\mathbf k + \\mathbf G$ rappresentano la stessa onda nel cristallo (vedi «Reticolo vuoto e schemi di zona» e «Celle: primitiva, convenzionale, Wigner–Seitz»).`
         ]
       },
       {
         heading: 'Prima zona di FCC, BCC e SC in 3D',
         paragraphs: [
-          `Il reciproco dell’FCC è un BCC, quindi la 1ª zona dell’FCC è la cella di Wigner–Seitz del BCC: un ottaedro troncato con $8$ facce esagonali (perpendicolari ai primi vicini $\\frac{2\\pi}{a}(\\pm 1,\\pm 1,\\pm 1)$) e $6$ facce quadrate (dai secondi vicini $\\frac{2\\pi}{a}(\\pm 2,0,0)$ e perm.), di volume $4(2\\pi/a)^3$ (r. 2381–2389). Contiene il cammino $L\\text{–}\\Gamma\\text{–}X\\text{–}W\\text{–}K\\text{–}\\Gamma$ della sezione «Bande dei materiali veri».`,
+          `Il reciproco dell’FCC è un BCC, quindi la 1ª zona dell’FCC è la cella di Wigner–Seitz del BCC: un ottaedro troncato con $8$ facce esagonali (perpendicolari ai primi vicini $\\frac{2\\pi}{a}(\\pm 1,\\pm 1,\\pm 1)$) e $6$ facce quadrate (dai secondi vicini $\\frac{2\\pi}{a}(\\pm 2,0,0)$ e perm.), di volume $4(2\\pi/a)^3$ (dispensa, §13). Contiene il cammino $L\\text{–}\\Gamma\\text{–}X\\text{–}W\\text{–}K\\text{–}\\Gamma$ della sezione «Bande dei materiali veri».`,
           `Il reciproco del BCC è un FCC, quindi la 1ª zona del BCC è la cella di Wigner–Seitz del FCC: un dodecaedro rombico con $12$ facce rombiche (dai $12$ primi vicini $\\frac{2\\pi}{a}(\\pm 1,\\pm 1,0)$ e perm.), di volume $2(2\\pi/a)^3$, con i punti $\\Gamma, H, N, P$. Per lo SC il reciproco è ancora SC e la 1ª zona è il cubo $[-\\pi/a, \\pi/a]^3$ di volume $(2\\pi/a)^3$.`
         ]
       },
       {
         heading: 'Errori da non ripetere',
         paragraphs: [
-          `Nelle slide 3D del corso i titoli «FCC» e «BCC» indicano il reticolo di cui il poliedro è la cella di Wigner–Seitz e risultano scambiati rispetto al cristallo (r. 2384–2387): l’ottaedro troncato è la 1ª zona dell’FCC, il dodecaedro rombico è quella del BCC.`,
+          `Nelle slide 3D del corso i titoli «FCC» e «BCC» indicano il reticolo di cui il poliedro è la cella di Wigner–Seitz e risultano scambiati rispetto al cristallo (dispensa, §13): l’ottaedro troncato è la 1ª zona dell’FCC, il dodecaedro rombico è quella del BCC.`,
           `Tutte le zone di Brillouin hanno la stessa area: la 2ª zona sembra più estesa perché circonda la prima, ma i suoi quattro triangoli sommati danno esattamente $(2\\pi)^2/\\Omega_2$.`
         ]
       }

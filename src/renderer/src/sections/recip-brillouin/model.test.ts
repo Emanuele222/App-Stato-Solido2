@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { dot2, intersectConvexPolygons, norm2, norm3, polygonArea, scale2 } from '../../physics'
+import { dot2, intersectConvexPolygons, norm2, norm3, polygonArea, scale2, type Vec2 } from '../../physics'
+import { DERIVED_TONES, QUANTITIES, TOKENS } from '../../ui/theme'
 import { A_PARAM, INITIAL_K_IN_PI_OVER_A, SHELLS_PARAM, type Lattice2DId } from './manifest'
 import {
   analyzeK2D,
+  boxesOverlapPx,
+  BRILLOUIN_LABEL_VIEWPORTS,
   buildBrillouin2DModel,
   buildBrillouin3DModel,
   buildFoldedZone2D,
   interpolatedFoldPolygon,
-  snapKToBraggLines
+  labelBoxPx,
+  layoutBrillouin2DLabels,
+  snapKToBraggLines,
+  type Brillouin2DLabelColors
 } from './model'
+import { formatSliderUnit } from './SectionSlider'
+import { useRecipBrillouinStore } from './store'
 
 const TWO_PI = 2 * Math.PI
 
@@ -135,12 +143,105 @@ describe('recip-brillouin model — Prima zona in 3D (r. 2381–2389)', () => {
     expect(m.pathSegments.length).toBe(0)
   })
 
-  it('SC: cubo, 6 facce, volume (2π/a)³', () => {
+  it('SC: cubo, 6 facce, volume (2π/a)³, punti Γ, X, M, R sulle distanze esatte', () => {
     const a = 3.0
     const m = buildBrillouin3DModel('sc', a)
     expect(m.totalFaces).toBe(6)
     expect(m.squareFaces).toBe(6)
     expect(m.volumeFactor).toBe(1)
     expect(m.volume).toBeCloseTo((TWO_PI / a) ** 3, 8)
+    expect(m.points.map((p) => p.label)).toEqual(['Γ', 'X', 'M', 'R'])
+    const h = Math.PI / a
+    const byLabel = new Map(m.points.map((p) => [p.label, p.k]))
+    expect(norm3(byLabel.get('Γ')!)).toBe(0)
+    expect(norm3(byLabel.get('X')!)).toBeCloseTo(h, 10)
+    expect(norm3(byLabel.get('M')!)).toBeCloseTo(Math.SQRT2 * h, 10)
+    expect(norm3(byLabel.get('R')!)).toBeCloseTo(Math.sqrt(3) * h, 10)
+  })
+})
+
+const TEST_COLORS: Brillouin2DLabelColors = {
+  origin: TOKENS.muted,
+  zone1: TOKENS.text,
+  zoneOther: TOKENS.textSoft,
+  k: QUANTITIES.k.color,
+  kPrime: DERIVED_TONES.kPrime.color,
+  reciprocal: DERIVED_TONES.reciprocal.color
+}
+
+describe('recip-brillouin — layout anti-collisione, store e slider', () => {
+  it('zero collisioni fra etichette 2D su tutti e 4 i reticoli, gusci 1..4 ed estremi di a', () => {
+    const kinds: Lattice2DId[] = ['square', 'rectangular', 'hexagonal', 'oblique']
+    for (const kind of kinds) {
+      for (const a of [A_PARAM.min, A_PARAM.max]) {
+        for (const shells of [1, 2, 3, 4]) {
+          const m = buildBrillouin2DModel(kind, a, shells)
+          const firstLine = m.braggLines[0]
+          const outerLine = m.braggLines[m.braggLines.length - 1]
+          const kStates: Vec2[] = [
+            [0.25 * m.recip.a1[0], 0.18 * m.recip.a1[1]],
+            scale2(firstLine.g, 0.5),
+            scale2(outerLine.g, 0.5)
+          ]
+          for (const kCand of kStates) {
+            const ka = analyzeK2D(m.recip, m.braggLines, kCand)
+            const labels = layoutBrillouin2DLabels(m, ka, Math.min(2, shells), 0, TEST_COLORS)
+            for (const vp of BRILLOUIN_LABEL_VIEWPORTS) {
+              const boxes = labels.map((lb) => labelBoxPx(lb, m.windowHalf, vp.w, vp.h))
+              for (const b of boxes) {
+                expect(b.x0).toBeGreaterThanOrEqual(4)
+                expect(b.x1).toBeLessThanOrEqual(vp.w - 4)
+                expect(b.y0).toBeGreaterThanOrEqual(4)
+                expect(b.y1).toBeLessThanOrEqual(vp.h - 4)
+              }
+              for (let i = 0; i < boxes.length; i++) {
+                for (let j = i + 1; j < boxes.length; j++) {
+                  expect(boxesOverlapPx(boxes[i], boxes[j], 2)).toBe(false)
+                }
+              }
+            }
+            for (let zi = 1; zi <= shells; zi++) {
+              expect(labels.some((lb) => lb.text === String(zi))).toBe(true)
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('etichette durante Ripiega: mostra k − G senza collisioni quando la zona coincide', () => {
+    const m = buildBrillouin2DModel('square', A_PARAM.initial, 3)
+    const k0 = Math.PI / A_PARAM.initial
+    const ka = analyzeK2D(m.recip, m.braggLines, [1.28 * k0, 0.3 * k0])
+    const labels = layoutBrillouin2DLabels(m, ka, 2, 1, TEST_COLORS)
+    expect(labels.some((lb) => lb.text === 'k − G')).toBe(true)
+    expect(labels.some((lb) => lb.id === 'origin-O')).toBe(true)
+    for (const vp of BRILLOUIN_LABEL_VIEWPORTS) {
+      const boxes = labels.map((lb) => labelBoxPx(lb, m.windowHalf, vp.w, vp.h))
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          expect(boxesOverlapPx(boxes[i], boxes[j], 2)).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('store setShells non emette pulse su a, aggiorna foldZone e azzera folded a 1 guscio', () => {
+    const st = useRecipBrillouinStore
+    st.setState({ shells: 3, foldZone: 3, folded: true, pulse: null })
+    st.getState().setShells(2)
+    expect(st.getState().shells).toBe(2)
+    expect(st.getState().foldZone).toBe(2)
+    expect(st.getState().folded).toBe(true)
+    expect(st.getState().pulse).toBeNull()
+    st.getState().setShells(1)
+    expect(st.getState().folded).toBe(false)
+    expect(st.getState().pulse).toBeNull()
+  })
+
+  it('formatSliderUnit non inserisce spazio prima di °', () => {
+    expect(formatSliderUnit(120, 0, '°')).toBe('120°')
+    expect(formatSliderUnit(3, 2, 'Å')).toBe('3,00\u00A0Å')
+    expect(formatSliderUnit(3, 0, '')).toBe('3')
   })
 })

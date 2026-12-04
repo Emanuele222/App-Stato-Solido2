@@ -42,7 +42,7 @@ export function BraggSection(): JSX.Element {
   const shown = useTweened(st.params, st.transition === 'glide' ? GLIDE : FOLLOW)
   const planesTarget = useMemo(() => ({ planes: st.planes }), [st.planes])
   const shownPlanes = useTweened(planesTarget, GLIDE).planes
-  const tubeTarget = useMemo(() => ({ voltage: st.voltage, z: st.z }), [st.voltage, st.z])
+  const tubeTarget = useMemo(() => ({ voltage: st.voltage }), [st.voltage])
   const shownTube = useTweened(tubeTarget, FOLLOW)
   const zTarget = useMemo(() => ({ z: st.z }), [st.z])
   const shownZ = useTweened(zTarget, GLIDE).z
@@ -72,6 +72,8 @@ export function BraggSection(): JSX.Element {
       data-q="SG"
       onMouseEnter={() => setHighlight('SG')}
       onMouseLeave={() => setHighlight(null)}
+      onFocus={() => setHighlight('SG')}
+      onBlur={() => setHighlight(null)}
     >
       <Stepper
         label={s.params.planesLabel}
@@ -228,8 +230,8 @@ export function BraggSection(): JSX.Element {
       <Panel title={s.formula.title} className="formula-panel bragg-formula-panel">
         <LiveFormula tex={BRAGG_FORMULA} highlight={st.highlight} onHighlight={setHighlight} pulse={st.pulse} ariaLabel={s.formula.aria} className="formula-main" />
         <div className={'bragg-members' + (state.lit ? ' is-lit' : '')}>
-          {members.map((tex) => (
-            <LiveFormula key={tex} tex={tex} display={false} highlight={st.highlight} onHighlight={setHighlight} />
+          {members.map((tex, i) => (
+            <LiveFormula key={i} tex={tex} display={false} highlight={st.highlight} onHighlight={setHighlight} />
           ))}
         </div>
         <div className="formula-defs">

@@ -27,8 +27,13 @@ export const TUBE_FORMULAS: readonly string[] = [
   `E_{K\\alpha} \\simeq 10{,}2\\ \\text{eV}\\cdot(Z-1)^2`
 ]
 
+const texDecimal = (s: string): string => s.replace(/,/g, '{,}')
+
 /** I due membri numerici sotto la formula; senza ordini possibili solo il confronto con 2d. */
 export function membersTex(pathDiff: string, nLambda: string, n: number | null, twoD: string): readonly string[] {
-  if (n === null) return [`2${D}\\sin${THETA} = ${pathDiff}\\ \\text{Å}`, `${LAMBDA} = ${nLambda}\\ \\text{Å} > 2${D} = ${twoD}\\ \\text{Å}`]
-  return [`2${D}\\sin${THETA} = ${pathDiff}\\ \\text{Å}`, `${n === 1 ? '' : n}${LAMBDA} = ${nLambda}\\ \\text{Å}\\quad (n = ${n})`]
+  const p = texDecimal(pathDiff)
+  const nl = texDecimal(nLambda)
+  const td = texDecimal(twoD)
+  if (n === null) return [`2${D}\\sin${THETA} = ${p}\\ \\text{Å}`, `${LAMBDA} = ${nl}\\ \\text{Å} > 2${D} = ${td}\\ \\text{Å}`]
+  return [`2${D}\\sin${THETA} = ${p}\\ \\text{Å}`, `${n === 1 ? '' : n}${LAMBDA} = ${nl}\\ \\text{Å}\\quad (n = ${n})`]
 }

@@ -7,34 +7,56 @@
 
 @media (max-height: 740px) {
   .stage:has(.bravais-stage) .scene {
-    grid-template-rows: minmax(300px, 1fr);
+    grid-template-rows: minmax(310px, 1fr);
   }
+}
+
+.stage:has(.bravais-stage) .view-hint {
+  color: var(--text-soft);
 }
 
 .bravais-stage {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   min-height: 240px;
+}
+
+/* fascia libera e opaca sopra il canvas per tipo, legenda e spia */
+.bravais-topstrip {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.bravais-canvas-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+  min-width: 0;
 }
 
 /* tipo di reticolo: testo neutro, mai nel colore di una grandezza */
 .bravais-chip {
-  position: absolute;
-  top: 8px;
-  left: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-width: min(62%, 340px);
-  padding: 5px 10px 6px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  pointer-events: none;
+  background: var(--panel);
 }
 
 .bravais-chip-kind {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text);
 }
@@ -42,24 +64,48 @@
 .bravais-chip-note {
   font-size: 11.5px;
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
-/* spia degli strumenti */
+.bravais-topstrip-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bravais-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  font-size: 11.5px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.bravais-legend-key {
+  flex: none;
+  width: 18px;
+  height: 0;
+  border-top: 2px dotted var(--text);
+}
+
+/* spia degli strumenti: opaca */
 .bravais-lamp {
-  position: absolute;
-  top: 8px;
-  right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 99px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  background: var(--panel);
   font-size: 12px;
-  color: var(--muted);
-  pointer-events: none;
+  color: var(--text-soft);
   white-space: nowrap;
 }
 
@@ -80,13 +126,43 @@
   background: var(--text);
 }
 
-/* barra degli strumenti: le due viste come un gruppo */
+/* barra degli strumenti: posizione fissa in entrambe le viste */
 .bravais-seg {
   display: inline-flex;
   gap: 4px;
   padding-right: 8px;
   margin-right: 2px;
   border-right: 1px solid var(--line);
+}
+
+.bravais-tools-lattice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bravais-rot-stepper {
+  display: inline-flex;
+}
+
+.bravais-rot-stepper .stepper output {
+  min-width: 1.6ch;
+}
+
+.bravais-tools-lattice.is-hidden,
+.bravais-rot-stepper.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* cursore φ neutro */
+.bravais-param-neutral {
+  --q: var(--text-soft);
+}
+
+.bravais-param-neutral.is-active {
+  border-color: var(--text);
 }
 
 /* parametri: base e matrice M */
@@ -124,14 +200,72 @@
 }
 
 .bravais-matrix-grid .stepper {
+  position: relative;
   gap: 4px;
   padding: 1px 2px;
 }
 
+/* etichette m₁₁…m₂₂ nascoste visivamente dentro la griglia 2×2 (restano per gli screen reader) */
+.bravais-matrix-grid .stepper-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.bravais-matrix-grid .stepper output {
+  min-width: 2.2ch;
+}
+
+/* formula viva e valori */
 .bravais-formula-panel .values {
   grid-template-columns: minmax(64px, 84px) minmax(0, 1fr);
 }
 
 .bravais-formula-panel .values .note {
   display: block;
+}
+
+.bravais-point-dd {
+  min-height: 1.85em;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 899px) {
+  .bravais-point-dd {
+    min-height: 3.1em;
+  }
+}
+
+/* evidenziamento per singolo termine (R, Ω₂, a₁, a₂, φ, a′₁, a′₂, Ω′₂) */
+.bravais-aside [data-q='phi'] {
+  --q: var(--text-soft);
+  border-radius: 3px;
+  cursor: default;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.bravais-aside.bravais-has-sub-hl .katex {
+  color: var(--dim);
+}
+
+.bravais-aside.bravais-has-sub-hl [data-q]:not(.is-sub-on) {
+  color: color-mix(in srgb, var(--q) 40%, var(--bg));
+}
+
+.bravais-aside [data-q].is-sub-on {
+  background: color-mix(in srgb, var(--q) 22%, transparent);
+}
+
+.bravais-aside [data-q='phi'].is-sub-on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 16%, transparent);
 }

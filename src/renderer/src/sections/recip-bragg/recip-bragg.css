@@ -27,6 +27,28 @@
   min-height: 220px;
 }
 
+.bragg-planes-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bragg-planes-canvas {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.bragg-planes-canvas > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .bragg-scene .view + .view {
   border-top: 1px solid var(--line);
 }
@@ -35,22 +57,15 @@
   color: var(--q-SG);
 }
 
-/* bottoni degli ordini, sopra il disegno in alto a sinistra */
+/* bottoni degli ordini, sopra il disegno (in flusso flex per non coprire i raggi) */
 .bragg-orders {
-  position: absolute;
-  top: 4px;
-  left: 12px;
-  right: 12px;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
+  padding: 4px 16px;
   font-size: 11.5px;
-  pointer-events: none;
-}
-
-.bragg-orders > * {
-  pointer-events: auto;
 }
 
 .bragg-orders-label {
@@ -87,6 +102,31 @@
   border-color: var(--q);
 }
 
+/* cursore della tensione V: neutro, non legato al colore di λ */
+.bragg-param-neutral {
+  --q: var(--text-soft);
+}
+
+/* stepper di Nₚ e Z: larghezza fissa del numero e accensione al passaggio su SG */
+.bragg-stepper {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.bragg-stepper.is-on {
+  border-color: var(--q);
+  background: color-mix(in srgb, var(--q) 10%, transparent);
+}
+
+.bragg-stepper.is-on .stepper-label {
+  color: var(--q);
+}
+
+.bragg-stepper .stepper output {
+  min-width: 2.4ch;
+}
+
 /* tubo: scelta dell'anodo */
 .bragg-anode {
   display: inline-flex;
@@ -97,6 +137,16 @@
 
 .bragg-anode-label {
   color: var(--muted);
+}
+
+@media (max-width: 899px) {
+  .stage:has(.bragg-scene) .preset {
+    flex: 1 1 260px;
+  }
+
+  .stage:has(.bragg-scene) .preset select {
+    max-width: none;
+  }
 }
 
 /* i due membri numerici sotto la formula */
@@ -118,12 +168,76 @@
   grid-template-columns: minmax(62px, auto) minmax(0, 1fr);
 }
 
-.bragg-order-row {
-  display: block;
+/* tabella compatta degli ordini ammessi */
+.bragg-orders-block {
+  margin: 0 0 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.5px;
 }
 
-.bragg-order-row.is-lit {
+.bragg-orders-title {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.bragg-orders-block .sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bragg-orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-soft);
+}
+
+.bragg-orders-table th,
+.bragg-orders-table td {
+  padding: 2px 6px;
+  text-align: right;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.bragg-orders-table th:first-child,
+.bragg-orders-table td:first-child {
+  padding-left: 0;
+  text-align: center;
+  width: 2.2em;
+}
+
+.bragg-orders-table th:last-child,
+.bragg-orders-table td:last-child {
+  padding-right: 0;
+}
+
+.bragg-orders-table th {
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom-color: var(--line);
+}
+
+.bragg-orders-table th[data-q] {
+  color: var(--q);
+}
+
+.bragg-orders-table tr.is-lit td {
   color: var(--q-SG);
+  background: color-mix(in srgb, var(--q-SG) 10%, transparent);
+  font-weight: 600;
+}
+
+.bragg-missing-row {
+  margin-top: 4px;
+}
+
+.bragg-block {
+  display: block;
+  margin-top: 2px;
 }
 
 .bragg-values .sub.note,
@@ -132,7 +246,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bragg-order {
+  .bragg-order,
+  .bragg-stepper {
     transition: none;
   }
 }

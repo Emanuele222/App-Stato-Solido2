@@ -98,7 +98,7 @@ export const useRecipBrillouinStore = create<RecipBrillouinState>()((set, get) =
       const foldZone = shells >= 2 ? clamp(st.foldZone, 2, shells) : 2
       const folded = shells >= 2 ? st.folded : false
       const k = clampKToWindow(st.k, st.lattice2d, st.a, shells)
-      set({ shells, foldZone, folded, k, pulse: pulse(['a']) })
+      set({ shells, foldZone, folded, k })
     },
 
     dragK(raw, snapRadius) {
